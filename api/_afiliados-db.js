@@ -52,6 +52,13 @@ function subtotalProdutos(itens) {
   return { unidades: un, subtotal: +(un * PRECO).toFixed(2) };
 }
 
+// Identifica "a mesma compra": nome do comprador + cores e quantidades (vale para cartão e Pix).
+function assinaturaCompra(comprador, itens) {
+  const quem = String((comprador && comprador.nome) || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const oque = Object.keys(itens || {}).sort().map(function (k) { return k + ":" + itens[k]; }).join(",");
+  return require("crypto").createHash("sha1").update(quem + "#" + oque).digest("hex").slice(0, 16);
+}
+
 // Registra uma venda indicada como "pendente". Quem confirma é a dona da loja, no painel.
 // Nunca derruba o checkout: qualquer erro aqui é só registrado no log.
 async function registrarVenda({ codigo, pedido, metodo, itens, total, comprador }) {
@@ -70,7 +77,18 @@ async function registrarVenda({ codigo, pedido, metodo, itens, total, comprador 
       comprador: String((comprador && comprador.nome) || "").slice(0, 80),
       status: "pendente", comissaoPaga: false
     };
-    await db([["HSETNX", "af:vendas", pedido, JSON.stringify(venda)]]);
+    // Mesma pessoa, mesmos produtos, mesmo afiliado nas últimas 2 horas = nova tentativa do mesmo pedido
+    // (ex.: abriu o pagamento, voltou e abriu de novo). A venda anterior, se ainda pendente, é trocada por esta.
+    const chaveTentativa = "af:tentativa:" + c + ":" + assinaturaCompra(comprador, itens);
+    const [anterior] = await db([["GET", chaveTentativa]]);
+    if (anterior && anterior !== pedido) {
+      const [rawAnt] = await db([["HGET", "af:vendas", anterior]]);
+      if (rawAnt && JSON.parse(rawAnt).status === "pendente") {
+        await db([["HDEL", "af:vendas", anterior]]);
+        console.log("VENDA_AFILIADO_REPETIDA", c, anterior, "->", pedido);
+      }
+    }
+    await db([["HSETNX", "af:vendas", pedido, JSON.stringify(venda)], ["SET", chaveTentativa, pedido, "EX", 7200]]);
     console.log("VENDA_AFILIADO", c, pedido, subtotal);
     return venda;
   } catch (e) {
