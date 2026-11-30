@@ -394,8 +394,8 @@ footer a { color: var(--gold-2); }
     { id: "vinho",   nome: "Chaveiro empresarial Vinho",   cor: "#7a1e2c", preco: 67.90, tag: "Elegante",     fotos: [["vinho-verso", "verso"], ["vinho-frente", "frente"]] },
     { id: "laranja", nome: "Chaveiro empresarial Laranja", cor: "#f26a1b", preco: 67.90, tag: "Destaque",     fotos: [["laranja-verso", "verso"], ["laranja-frente", "frente"]] }
   ];
-  // Estimativa provisória de frete a partir do DF (pacote pequeno, ~100 g).
-  // Será trocada pela consulta real dos Correios quando o contrato/credencial estiver configurado.
+  // Frete: o valor real vem dos Correios pela função /api/frete (contrato da loja).
+  // Esta tabela só é usada se o site não conseguir falar com essa função (reserva para nunca travar a venda).
   var FRETE = {
     DF: { pac: [15.90, "2 a 3"], sedex: [19.90, "1"] },
     CO: { pac: [21.90, "4 a 6"], sedex: [34.90, "2"] },
@@ -491,12 +491,23 @@ footer a { color: var(--gold-2); }
       { id: "sedex", nome: "SEDEX", valor: +(t.sedex[0] + extra).toFixed(2), prazo: t.sedex[1] }
     ] };
   }
+  // Consulta /api/frete (Correios). Se falhar, usa a tabela de reserva acima.
+  function quoteAsync(cep, units, cb) {
+    var d = String(cep).replace(/\D/g, "");
+    if (d.length !== 8) return cb(null);
+    fetch("/api/frete?cep=" + d + "&qtd=" + (units || 1))
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (q) { cb(q && q.opts && q.opts.length ? q : quote(cep, units)); })
+      .catch(function () { cb(quote(cep, units)); });
+  }
   function maskCep(el) { el.addEventListener("input", function () { var d = el.value.replace(/\D/g, "").slice(0, 8); el.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d; }); }
   function renderQuick() {
-    var q = quote($("cepQuick").value, 1);
+    $("quickResult").innerHTML = '<p class="note">Consultando os Correios…</p>';
+    quoteAsync($("cepQuick").value, 1, function (q) {
     $("quickResult").innerHTML = !q ? '<p class="err">Digite um CEP com 8 números para calcular.</p>' :
       q.opts.map(function (o) { return '<div class="ship-opt"><span class="grow"><b>' + o.nome + '</b><small>' + o.prazo + ' dias úteis · destino ' + q.uf + '</small></span><span class="price">' + brl(o.valor) + '</span></div>'; }).join("") +
       '<p class="note warn">Valores para 1 unidade, enviados pelos Correios a partir de Águas Claras (DF).</p>';
+    });
   }
   maskCep($("cepQuick"));
   $("cepQuickBtn").addEventListener("click", renderQuick);
@@ -589,13 +600,19 @@ footer a { color: var(--gold-2); }
         '<div id="shipOut" class="ship-opts"></div><p id="shipErr" class="err"></p>';
       maskCep($("bCep"));
       var drawShip = function () {
-        ship = quote($("bCep").value, units());
+        ship = null; $("shipErr").textContent = ""; $("shipOut").innerHTML = '<p class="note">Consultando os Correios…</p>';
+        var calcBtn = $("calc"); calcBtn.disabled = true;
+        quoteAsync($("bCep").value, units(), function (q) {
+        calcBtn.disabled = false;
+        if (!$("shipOut")) return;
+        ship = q;
         $("shipErr").textContent = ship ? "" : "Digite um CEP com 8 números.";
         $("shipOut").innerHTML = !ship ? "" : ship.opts.map(function (o) {
           return '<label class="ship-opt"><input type="radio" name="ship" value="' + o.id + '"' + (o.id === shipChoice ? " checked" : "") + '><span class="grow"><b>' + o.nome + '</b><small>' + o.prazo + ' dias úteis · saindo de Águas Claras (DF) para ' + ship.uf + '</small></span><span class="price">' + brl(o.valor) + '</span></label>';
         }).join("") + '<p class="note">Prazo contado em dias úteis após a confirmação do pagamento.</p>';
         $("shipOut").querySelectorAll("input").forEach(function (r) { r.onchange = function () { shipChoice = r.value; foot.querySelector(".sum").outerHTML = summary(true); }; });
         foot.querySelector(".sum").outerHTML = summary(true);
+        });
       };
       $("calc").onclick = drawShip;
       foot.innerHTML = summary(true) + '<div class="row"><button class="btn btn-ghost" style="color:var(--navy);border-color:var(--line)" type="button" id="back">Voltar</button><button class="btn btn-gold" style="flex:1" type="button" id="next">Ir para pagamento</button></div>';
