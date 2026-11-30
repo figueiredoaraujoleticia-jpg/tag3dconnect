@@ -17,7 +17,7 @@ const CEP_ORIGEM = "71938180"; // Águas Claras (DF)
 
 // !!! VALORES DE EXEMPLO: trocar pelos dados reais quando a Leticia medir/pesar !!!
 const PACOTE = {
-  pesoChaveiroG: 25,     // EXEMPLO: peso de 1 chaveiro com argola, em gramas
+  pesoChaveiroG: 5,      // REAL (Leticia): 1 chaveiro pesa 5 g e mede 6 x 3 cm
   pesoEmbalagemG: 60,    // EXEMPLO: peso da embalagem vazia (caixinha/envelope + proteção), em gramas
   comprimentoCm: 16,     // EXEMPLO: comprimento da embalagem
   larguraCm: 11,         // EXEMPLO: largura da embalagem
