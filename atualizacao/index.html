@@ -110,6 +110,15 @@ section { padding-block: 72px; }
 
 /* Como funciona */
 .how { background: var(--paper); }
+.afil { background: var(--navy); color: var(--white); }
+.afil .wrap { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: center; }
+.afil .eyebrow { color: var(--gold-2); }
+.afil h2 { font-size: clamp(26px, 3.2vw, 36px); margin: 8px 0 10px; }
+.afil p { color: rgba(255,255,255,.78); }
+.afil ul { margin: 14px 0 0; padding-left: 18px; color: rgba(255,255,255,.85); }
+.afil .cta { justify-self: end; }
+@media (max-width: 760px) { .afil .wrap { grid-template-columns: 1fr; } .afil .cta { justify-self: stretch; } }
+
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .step { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; display: grid; gap: 10px; align-content: start; }
 .step .n { width: 34px; height: 34px; border-radius: 50%; background: var(--navy); color: var(--gold-2); font-family: var(--font-display); font-weight: 700; display: grid; place-items: center; }
@@ -228,6 +237,7 @@ footer a { color: var(--gold-2); }
       <a href="#como-funciona">Como funciona</a>
       <a href="#frete">Frete</a>
       <a href="#duvidas">Dúvidas</a>
+      <a href="#afiliados">Seja afiliado</a>
     </nav>
     <button class="cart-btn" id="openCart" type="button" aria-label="Abrir carrinho">
       Carrinho <span class="count" id="cartCount">0</span>
@@ -316,6 +326,22 @@ footer a { color: var(--gold-2); }
     </div>
   </section>
 
+  <section id="afiliados" class="afil">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Programa de afiliados</p>
+        <h2>Quero ser afiliado</h2>
+        <p>Indique os chaveiros da Tag 3D.connect e ganhe comissão por cada venda feita pelo seu link.</p>
+        <ul>
+          <li>Você recebe um link de venda só seu</li>
+          <li>Acompanha cliques, vendas e comissão em uma página exclusiva</li>
+          <li>Recebe a comissão por Pix</li>
+        </ul>
+      </div>
+      <a class="btn btn-gold cta" href="https://wa.me/5561993276640?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20Tag%203D.connect%20e%20quero%20ser%20afiliado%28a%29.%20Pode%20me%20explicar%20como%20funciona%3F" target="_blank" rel="noopener">Quero ser afiliado pelo WhatsApp</a>
+    </div>
+  </section>
+
   <section id="duvidas" class="faq">
     <div class="wrap">
       <div class="sec-head">
@@ -336,6 +362,7 @@ footer a { color: var(--gold-2); }
     <div><b>Tag 3D.connect</b><br>Chaveiros empresariais com tag NFC</div>
     <div><b>Envio</b><br>Águas Claras, Brasília (DF) · Correios</div>
     <div><b>Pagamento</b><br>Pix · Crédito · Débito</div>
+    <div><b>Afiliados</b><br><a href="#afiliados">Quero ser afiliado</a></div>
     <div><b>Atendimento</b><br><a href="https://wa.me/5561993276640?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Tag%203D.connect%20e%20quero%20saber%20mais%20sobre%20os%20chaveiros." target="_blank" rel="noopener">WhatsApp (61) 99327-6640</a></div>
   </div>
 </footer>
