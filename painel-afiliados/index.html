@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/img/logo.jpg">
+<title>Painel de afiliados · Tag 3D.connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root { --navy:#0b1a33; --navy-2:#13284d; --paper:#f5f7fb; --line:#dde3ee; --ink:#0b1a33; --muted:#5b6780; --gold:#c9a24a; --gold-ink:#8a6a1f;
+  --ok:#1f7a4d; --warn:#9a5b00; --bad:#a3262f; --font-display:"Outfit","Segoe UI",system-ui,sans-serif; --font-body:"Manrope","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 var(--font-body); }
+h1,h2,h3 { font-family:var(--font-display); margin:0; line-height:1.2; }
+header { background:var(--navy); color:#fff; padding:16px 20px; display:flex; align-items:center; gap:12px; }
+header img { width:36px; height:36px; border-radius:8px; }
+header h1 { font-size:18px; flex:1; } header button { background:none; border:1px solid #ffffff55; color:#fff; border-radius:8px; padding:6px 12px; cursor:pointer; font:inherit; }
+main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+.card h2 { font-size:18px; margin-bottom:12px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.kpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+.kpi span { display:block; color:var(--muted); font-size:13px; } .kpi b { font:700 24px var(--font-display); font-variant-numeric:tabular-nums; }
+label { display:block; font-size:13px; font-weight:600; color:var(--muted); }
+input { width:100%; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:9px; margin-top:4px; color:var(--ink); background:#fff; }
+input:focus { outline:2px solid var(--gold); outline-offset:0; border-color:var(--gold); }
+.form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; align-items:end; }
+.btn { font:600 14px var(--font-body); border:0; border-radius:9px; padding:9px 14px; cursor:pointer; background:var(--navy); color:#fff; }
+.btn.gold { background:var(--gold); color:var(--navy); } .btn.ghost { background:none; border:1px solid var(--line); color:var(--ink); }
+.btn.sm { padding:5px 10px; font-size:13px; } .btn:disabled { opacity:.5; cursor:default; }
+.err { color:var(--bad); font-size:14px; margin-top:8px; min-height:1em; } .note { color:var(--muted); font-size:13px; }
+.tbl { width:100%; overflow-x:auto; } table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+td { padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; } td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } th.n { text-align:right; }
+.tag { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; }
+.tag.pendente { background:#fff3dc; color:var(--warn); } .tag.pago { background:#e3f4ea; color:var(--ok); } .tag.cancelado { background:#f6e3e5; color:var(--bad); }
+.acts { display:flex; gap:6px; flex-wrap:wrap; }
+.code { font-family:ui-monospace,Menlo,monospace; font-weight:700; }
+.login { max-width:380px; margin:12vh auto; } .login .btn { width:100%; margin-top:12px; }
+.filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.filters button[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
+.empty { color:var(--muted); padding:16px 8px; }
+.setup { background:#fff3dc; border:1px solid #f0d9a8; }
+</style>
+</head>
+<body>
+<header><img src="/img/logo.jpg" alt=""><h1>Painel de afiliados</h1><button id="sair" type="button" hidden>Sair</button></header>
+
+<div class="card login" id="login">
+  <h2>Entrar</h2>
+  <form id="loginForm"><label>Senha do painel<input type="password" id="senha" autocomplete="current-password" required></label>
+  <button class="btn gold" type="submit">Entrar</button><p class="err" id="loginErr"></p></form>
+</div>
+
+<main id="app" hidden>
+  <div class="kpis" id="kpis"></div>
+
+  <section class="card">
+    <h2 id="formTitle">Cadastrar afiliado</h2>
+    <form class="form" id="afForm">
+      <label>Nome<input id="fNome" required maxlength="80" placeholder="Maria Souza"></label>
+      <label>Código do link<input id="fCodigo" required maxlength="30" placeholder="MARIA"></label>
+      <label>WhatsApp ou e-mail<input id="fContato" maxlength="80"></label>
+      <label>Chave Pix para pagar a comissão<input id="fPix" maxlength="120"></label>
+      <label>Comissão (%)<input id="fPct" type="number" min="1" max="99" step="0.5"></label>
+      <div class="acts"><button class="btn gold" type="submit" id="fSalvar">Cadastrar</button><button class="btn ghost" type="button" id="fCancelar" hidden>Cancelar</button></div>
+    </form>
+    <p class="err" id="formErr"></p>
+    <p class="note" id="pctNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Afiliados</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Afiliado</th><th class="n">Cliques</th><th class="n">Vendas pagas</th><th class="n">Pendentes</th><th class="n">Vendido</th><th class="n">Comissão a pagar</th><th class="n">Já paga</th><th>Links</th><th></th></tr></thead>
+      <tbody id="afBody"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>Vendas indicadas</h2>
+    <p class="note" style="margin-bottom:10px">Toda venda chega como <b>pendente</b>. Quando o dinheiro cair (Pix com comprovante ou cartão aprovado no Mercado Pago), marque como <b>pago</b>. Depois de pagar o afiliado, marque <b>comissão paga</b>.</p>
+    <div class="filters" id="filtros"></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Data</th><th>Pedido</th><th>Afiliado</th><th>Cliente</th><th class="n">Produtos</th><th class="n">Comissão</th><th>Status</th><th></th></tr></thead>
+      <tbody id="vBody"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); };
+  var brl = function (v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var dataBR = function (iso) { var d = new Date(iso); return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  var SITE = location.origin;
+  var senha = sessionStorage.getItem("t3d-admin") || "";
+  var dados = null, editando = null, filtro = "pendente";
+
+  function api(corpo) {
+    return fetch("/api/afiliados", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-senha": senha }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; }); });
+  }
+
+  function entrar() {
+    api({ acao: "painel" }).then(function (d) {
+      if (d._status === 503) { $("login").innerHTML = '<div class="setup card"><h2>Falta conectar o banco de dados</h2><p>O painel ainda não tem onde guardar os dados. Siga o passo a passo do arquivo <b>AFILIADOS-LEIA-ME.md</b> (conectar o Upstash na Vercel e criar a senha ADMIN_SENHA).</p></div>'; return; }
+      if (d._status === 401) { senha = ""; sessionStorage.removeItem("t3d-admin"); $("login").hidden = false; $("app").hidden = true; $("sair").hidden = true;
+        $("loginErr").textContent = $("senha").value ? "Senha incorreta." : ""; return; }
+      if (d._status !== 200) { $("loginErr").textContent = "Não foi possível carregar o painel agora."; return; }
+      sessionStorage.setItem("t3d-admin", senha);
+      dados = d; $("login").hidden = true; $("app").hidden = false; $("sair").hidden = false; render();
+    }).catch(function () { $("loginErr").textContent = "Sem conexão com o servidor."; });
+  }
+  $("loginForm").onsubmit = function (e) { e.preventDefault(); senha = $("senha").value; entrar(); };
+  $("sair").onclick = function () { sessionStorage.removeItem("t3d-admin"); location.reload(); };
+
+  function linkAfiliado(af) { return SITE + "/?ref=" + encodeURIComponent(af.codigo); }
+  function linkPainel(af) { return SITE + "/afiliado/?c=" + encodeURIComponent(af.codigo) + "&k=" + encodeURIComponent(af.chave); }
+
+  function render() {
+    var t = { cliques: 0, pagas: 0, faturado: 0, aPagar: 0, pendentes: 0 };
+    dados.afiliados.forEach(function (a) { t.cliques += a.cliques; t.pagas += a.resumo.pagas; t.faturado += a.resumo.faturado; t.aPagar += a.resumo.comissaoAPagar; t.pendentes += a.resumo.pendentes; });
+    $("kpis").innerHTML = [["Afiliados", dados.afiliados.length], ["Cliques nos links", t.cliques], ["Vendas pagas", t.pagas],
+      ["Vendido por afiliados", brl(t.faturado)], ["Comissão a pagar", brl(t.aPagar)], ["Vendas a conferir", t.pendentes]]
+      .map(function (k) { return '<div class="kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b></div>'; }).join("");
+    $("pctNote").textContent = "Se deixar a comissão em branco, vale o padrão de " + dados.comissaoPadrao + "% sobre o valor dos produtos (o frete não entra).";
+
+    $("afBody").innerHTML = dados.afiliados.length ? dados.afiliados.map(function (a) {
+      var r = a.resumo;
+      return '<tr><td><b>' + esc(a.nome) + '</b><br><span class="code">' + esc(a.codigo) + '</span> · ' + (a.comissao || dados.comissaoPadrao) + '%' +
+        (a.contato ? '<br><span class="note">' + esc(a.contato) + '</span>' : '') + (a.pix ? '<br><span class="note">Pix: ' + esc(a.pix) + '</span>' : '') + '</td>' +
+        '<td class="n">' + a.cliques + '</td><td class="n">' + r.pagas + '</td><td class="n">' + r.pendentes + '</td><td class="n">' + brl(r.faturado) + '</td>' +
+        '<td class="n"><b>' + brl(r.comissaoAPagar) + '</b></td><td class="n">' + brl(r.comissaoPaga) + '</td>' +
+        '<td><div class="acts"><button class="btn sm" data-copy="' + esc(linkAfiliado(a)) + '">Copiar link de venda</button>' +
+        '<button class="btn sm ghost" data-copy="' + esc(linkPainel(a)) + '">Copiar página do afiliado</button></div></td>' +
+        '<td><div class="acts"><button class="btn sm ghost" data-edit="' + esc(a.codigo) + '">Editar</button><button class="btn sm ghost" data-del="' + esc(a.codigo) + '">Remover</button></div></td></tr>';
+    }).join("") : '<tr><td colspan="9" class="empty">Nenhum afiliado ainda. Cadastre o primeiro acima.</td></tr>';
+
+    var cont = { pendente: 0, pago: 0, cancelado: 0, todas: dados.vendas.length };
+    dados.vendas.forEach(function (v) { cont[v.status]++; });
+    $("filtros").innerHTML = [["pendente", "A conferir"], ["pago", "Pagas"], ["cancelado", "Canceladas"], ["todas", "Todas"]].map(function (f) {
+      return '<button class="btn sm ghost" data-f="' + f[0] + '" aria-pressed="' + (filtro === f[0]) + '">' + f[1] + ' (' + cont[f[0]] + ')</button>'; }).join("");
+    var lista = dados.vendas.filter(function (v) { return filtro === "todas" || v.status === filtro; });
+    var nomes = {}; dados.afiliados.forEach(function (a) { nomes[a.codigo] = a.nome; });
+    $("vBody").innerHTML = lista.length ? lista.map(function (v) {
+      var acts = v.status === "pendente"
+        ? '<button class="btn sm gold" data-st="pago" data-p="' + esc(v.pedido) + '">Pago</button><button class="btn sm ghost" data-st="cancelado" data-p="' + esc(v.pedido) + '">Cancelar</button>'
+        : v.status === "pago"
+          ? '<button class="btn sm ' + (v.comissaoPaga ? 'ghost' : '') + '" data-cp="' + (!v.comissaoPaga) + '" data-p="' + esc(v.pedido) + '">' + (v.comissaoPaga ? 'Desfazer comissão paga' : 'Marcar comissão paga') + '</button><button class="btn sm ghost" data-st="pendente" data-p="' + esc(v.pedido) + '">Voltar a pendente</button>'
+          : '<button class="btn sm ghost" data-st="pendente" data-p="' + esc(v.pedido) + '">Reabrir</button>';
+      return '<tr><td>' + dataBR(v.data) + '</td><td><span class="code">' + esc(v.pedido) + '</span><br><span class="note">' + { pix: "Pix", credito: "Crédito", debito: "Débito" }[v.metodo] + (v.total ? ' · total ' + brl(v.total) : '') + '</span></td>' +
+        '<td>' + esc(nomes[v.codigo] || v.codigo) + '</td><td>' + esc(v.comprador) + '</td>' +
+        '<td class="n">' + v.unidades + ' un. · ' + brl(v.subtotal) + '</td><td class="n">' + brl(v.comissao) + '<br><span class="note">' + v.percentual + '%</span></td>' +
+        '<td><span class="tag ' + v.status + '">' + v.status + '</span>' + (v.comissaoPaga ? '<br><span class="note">comissão paga</span>' : '') + '</td><td><div class="acts">' + acts + '</div></td></tr>';
+    }).join("") : '<tr><td colspan="8" class="empty">Nada por aqui.</td></tr>';
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.f) { filtro = b.dataset.f; render(); }
+    if (b.dataset.copy) {
+      var txt = b.dataset.copy, orig = b.textContent;
+      var ok = function () { b.textContent = "Copiado!"; setTimeout(function () { b.textContent = orig; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, function () { prompt("Copie o link:", txt); }); else prompt("Copie o link:", txt);
+    }
+    if (b.dataset.edit) {
+      var a = dados.afiliados.find(function (x) { return x.codigo === b.dataset.edit; }); editando = a.codigo;
+      $("fNome").value = a.nome; $("fCodigo").value = a.codigo; $("fCodigo").readOnly = true; $("fContato").value = a.contato || ""; $("fPix").value = a.pix || ""; $("fPct").value = a.comissao || "";
+      $("formTitle").textContent = "Editar " + a.nome; $("fSalvar").textContent = "Salvar"; $("fCancelar").hidden = false; $("afForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (b.dataset.del && confirm("Remover " + b.dataset.del + "? O link dele para de contar novas visitas e vendas. O histórico de vendas continua salvo.")) {
+      api({ acao: "remover-afiliado", codigo: b.dataset.del }).then(entrar);
+    }
+    if (b.dataset.st || b.dataset.cp) {
+      b.disabled = true;
+      var corpo = b.dataset.st ? { acao: "status-venda", pedido: b.dataset.p, status: b.dataset.st } : { acao: "comissao-paga", pedido: b.dataset.p, paga: b.dataset.cp === "true" };
+      api(corpo).then(function (d) { if (d._status !== 200) alert(d.erro || "Não foi possível salvar."); entrar(); });
+    }
+  });
+
+  function limparForm() { editando = null; $("afForm").reset(); $("fCodigo").readOnly = false; $("formTitle").textContent = "Cadastrar afiliado"; $("fSalvar").textContent = "Cadastrar"; $("fCancelar").hidden = true; $("formErr").textContent = ""; }
+  $("fCancelar").onclick = limparForm;
+  $("fNome").oninput = function () { if (!editando && !$("fCodigo").dataset.mexeu) $("fCodigo").value = this.value.split(" ")[0].normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); };
+  $("fCodigo").oninput = function () { this.dataset.mexeu = "1"; this.value = this.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""); };
+  $("afForm").onsubmit = function (e) {
+    e.preventDefault(); $("formErr").textContent = "";
+    var cod = $("fCodigo").value;
+    if (!editando && dados.afiliados.some(function (a) { return a.codigo === cod; })) { $("formErr").textContent = "Já existe um afiliado com o código " + cod + "."; return; }
+    api({ acao: "salvar-afiliado", codigo: cod, nome: $("fNome").value, contato: $("fContato").value, pix: $("fPix").value, comissao: $("fPct").value })
+      .then(function (d) { if (d._status !== 200) { $("formErr").textContent = d.erro || "Não foi possível salvar."; return; } delete $("fCodigo").dataset.mexeu; limparForm(); entrar(); });
+  };
+
+  if (senha) entrar();
+})();
+</script>
+</body>
+</html>

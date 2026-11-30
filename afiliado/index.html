@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/img/logo.jpg">
+<title>Minhas indicações · Tag 3D.connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root { --navy:#0b1a33; --paper:#f5f7fb; --line:#dde3ee; --ink:#0b1a33; --muted:#5b6780; --gold:#c9a24a; --ok:#1f7a4d; --warn:#9a5b00;
+  --font-display:"Outfit","Segoe UI",system-ui,sans-serif; --font-body:"Manrope","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 var(--font-body); }
+h1,h2 { font-family:var(--font-display); margin:0; line-height:1.2; }
+header { background:var(--navy); color:#fff; padding:16px 20px; display:flex; align-items:center; gap:12px; }
+header img { width:36px; height:36px; border-radius:8px; } header h1 { font-size:18px; }
+main { max-width:760px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.kpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+.kpi span { display:block; color:var(--muted); font-size:13px; } .kpi b { font:700 22px var(--font-display); font-variant-numeric:tabular-nums; }
+.link { display:flex; gap:8px; margin-top:10px; } .link input { flex:1; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:9px; min-width:0; }
+.btn { font:600 14px var(--font-body); border:0; border-radius:9px; padding:9px 14px; cursor:pointer; background:var(--gold); color:var(--navy); }
+table { width:100%; border-collapse:collapse; font-size:14px; } th { text-align:left; font-size:12px; color:var(--muted); text-transform:uppercase; padding:8px; border-bottom:1px solid var(--line); }
+td { padding:9px 8px; border-bottom:1px solid var(--line); } .n { text-align:right; font-variant-numeric:tabular-nums; }
+.tag { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; }
+.pendente { background:#fff3dc; color:var(--warn); } .pago { background:#e3f4ea; color:var(--ok); }
+.note { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header><img src="/img/logo.jpg" alt=""><h1>Minhas indicações</h1></header>
+<main id="app"><div class="card">Carregando…</div></main>
+<script>
+(function () {
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); };
+  var brl = function (v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var qs = new URLSearchParams(location.search), app = document.getElementById("app");
+  fetch("/api/afiliados", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "meus-dados", codigo: qs.get("c"), chave: qs.get("k") }) })
+    .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+    .then(function (d) {
+      var r = d.resumo, link = location.origin + "/?ref=" + encodeURIComponent(d.codigo);
+      app.innerHTML = '<div class="card"><h2>Olá, ' + esc(d.nome.split(" ")[0]) + '!</h2>' +
+        '<p class="note">Você ganha <b>' + d.comissao + '%</b> do valor dos produtos em cada venda feita pelo seu link (o frete não entra). Quem clicar fica ligado a você por 30 dias.</p>' +
+        '<div class="link"><input id="lk" readonly value="' + esc(link) + '" aria-label="Seu link"><button class="btn" id="cp" type="button">Copiar meu link</button></div></div>' +
+        '<div class="kpis">' + [["Cliques no seu link", d.cliques], ["Vendas confirmadas", r.pagas], ["Aguardando confirmação", r.pendentes],
+          ["Comissão a receber", brl(r.comissaoAPagar)], ["Comissão já recebida", brl(r.comissaoPaga)]]
+          .map(function (k) { return '<div class="kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b></div>'; }).join("") + '</div>' +
+        '<div class="card"><h2 style="font-size:17px;margin-bottom:8px">Suas vendas</h2>' + (d.vendas.length ? '<table><thead><tr><th>Data</th><th class="n">Produtos</th><th class="n">Comissão</th><th>Status</th></tr></thead><tbody>' +
+          d.vendas.map(function (v) { return '<tr><td>' + new Date(v.data).toLocaleDateString("pt-BR") + '</td><td class="n">' + v.unidades + ' un. · ' + brl(v.subtotal) + '</td><td class="n">' + brl(v.comissao) + '</td><td><span class="tag ' + v.status + '">' +
+            (v.status === "pago" ? (v.comissaoPaga ? "comissão paga" : "confirmada") : "aguardando") + '</span></td></tr>'; }).join("") + '</tbody></table>'
+          : '<p class="note">Nenhuma venda ainda. Compartilhe seu link!</p>') + '</div>';
+      document.getElementById("cp").onclick = function () { var b = this; var i = document.getElementById("lk");
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { b.textContent = "Copiado!"; }); else { i.select(); } };
+    })
+    .catch(function () { app.innerHTML = '<div class="card">Link inválido ou indisponível no momento. Fale com a Tag 3D.connect pelo WhatsApp.</div>'; });
+})();
+</script>
+</body>
+</html>

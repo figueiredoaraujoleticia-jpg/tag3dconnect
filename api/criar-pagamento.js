@@ -1,6 +1,9 @@
 // Função de servidor (Vercel) que cria o pagamento no Mercado Pago (Checkout Pro pela API de Orders).
 // O Access Token NUNCA fica no site: configure a variável de ambiente MP_ACCESS_TOKEN na hospedagem.
 // Os preços e o frete são recalculados aqui, para ninguém alterar o valor pelo navegador.
+// Se o visitante chegou por um link de afiliado, a venda fica registrada para esse afiliado (ver _afiliados-db.js).
+
+const { registrarVenda, limparCodigo } = require("./_afiliados-db");
 
 const PRECO = 67.90;
 const CORES = { preto: "Preto", branco: "Branco", vinho: "Vinho", laranja: "Laranja" };
@@ -68,7 +71,9 @@ module.exports = async (req, res) => {
   const data = await r.json();
   if (!r.ok) return res.status(502).json({ erro: "Mercado Pago recusou", detalhe: data.message || data.errors });
   // Dados de entrega e links dos chaveiros ficam nos logs da Vercel, ligados ao número do pedido.
-  console.log("PEDIDO", pedido, JSON.stringify({ comprador: body.comprador, cep: body.cep, frete: modo, links: body.links }));
+  const afiliado = limparCodigo(body.afiliado);
+  console.log("PEDIDO", pedido, JSON.stringify({ comprador: body.comprador, cep: body.cep, frete: modo, links: body.links, afiliado }));
+  if (afiliado) await registrarVenda({ codigo: afiliado, pedido, metodo: body.metodo === "debito" ? "debito" : "credito", itens: body.itens, total, comprador: body.comprador });
   const url = data.checkout_url || (data.config && data.config.online && data.config.online.checkout_url);
   if (!url) return res.status(502).json({ erro: "Resposta sem checkout_url" });
   return res.status(200).json({ url, pedido });
