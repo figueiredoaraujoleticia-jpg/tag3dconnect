@@ -15,13 +15,13 @@
 // ===== Dados da loja e do pacote =====
 const CEP_ORIGEM = "71938180"; // Águas Claras (DF)
 
-// !!! VALORES DE EXEMPLO: trocar pelos dados reais quando a Leticia medir/pesar !!!
+// Dados informados pela Leticia em 01/12/2026.
 const PACOTE = {
   pesoChaveiroG: 5,      // REAL (Leticia): 1 chaveiro pesa 5 g e mede 6 x 3 cm
-  pesoEmbalagemG: 60,    // EXEMPLO: peso da embalagem vazia (caixinha/envelope + proteção), em gramas
-  comprimentoCm: 16,     // EXEMPLO: comprimento da embalagem
-  larguraCm: 11,         // EXEMPLO: largura da embalagem
-  alturaCm: 3,           // EXEMPLO: altura da embalagem com 1 chaveiro
+  pesoEmbalagemG: 50,    // REAL (Leticia): sacolinha, peso total 50 g (lido como sacolinha vazia)
+  comprimentoCm: 6,      // REAL: sacolinha 6 x 5 x 2 cm (Correios cobram no mínimo 16 x 11 x 2)
+  larguraCm: 5,
+  alturaCm: 2,
   alturaPorUnidadeCm: 0, // sacolinha: a altura não muda com a quantidade
   porEmbalagem: 10       // REAL (Leticia): até 10 chaveiros numa sacolinha (acima disso, mais de um envio)
 };
