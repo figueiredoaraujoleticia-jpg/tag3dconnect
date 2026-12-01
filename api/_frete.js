@@ -23,9 +23,9 @@ const PACOTE = {
   larguraCm: 11,         // EXEMPLO: largura da embalagem
   alturaCm: 3,           // EXEMPLO: altura da embalagem com 1 chaveiro
   alturaPorUnidadeCm: 0, // a altura não muda: até 3 chaveiros cabem na mesma embalagem
-  porEmbalagem: 3        // REAL (Leticia): cabem 3 chaveiros em cada embalagem
+  porEmbalagem: 1        // REAL (Leticia): 1 chaveiro por embalagem (cada chaveiro é um envio)
 };
-const DIAS_PREPARO = 0;  // dias úteis somados ao prazo dos Correios (tempo de produção/postagem)
+const DIAS_PREPARO = 1;  // REAL (Leticia): posta em 1 dia útil. Dias úteis somados ao prazo dos Correios (tempo de produção/postagem)
 
 // ===== Tabela de reserva (mesmos valores que o site usava antes) =====
 const RESERVA = {
