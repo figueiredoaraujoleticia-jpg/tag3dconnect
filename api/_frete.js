@@ -22,7 +22,8 @@ const PACOTE = {
   comprimentoCm: 16,     // EXEMPLO: comprimento da embalagem
   larguraCm: 11,         // EXEMPLO: largura da embalagem
   alturaCm: 3,           // EXEMPLO: altura da embalagem com 1 chaveiro
-  alturaPorUnidadeCm: 1  // EXEMPLO: quanto a altura cresce a cada chaveiro a mais
+  alturaPorUnidadeCm: 0, // a altura não muda: até 3 chaveiros cabem na mesma embalagem
+  porEmbalagem: 3        // REAL (Leticia): cabem 3 chaveiros em cada embalagem
 };
 const DIAS_PREPARO = 0;  // dias úteis somados ao prazo dos Correios (tempo de produção/postagem)
 
@@ -172,16 +173,26 @@ async function calcularFrete(cep, unidades) {
   const salvo = await lerCache(chave);
   if (salvo) return { uf, opts: salvo };
 
-  const dim = dimensoes(un);
+  // Pedido dividido em embalagens de até PACOTE.porEmbalagem chaveiros; cada embalagem é um envio.
+  const cheias = Math.floor(un / PACOTE.porEmbalagem), resto = un % PACOTE.porEmbalagem;
+  const tamanhos = [];
+  if (cheias) tamanhos.push([PACOTE.porEmbalagem, cheias]);
+  if (resto) tamanhos.push([resto, 1]);
   let tk;
   try { tk = await token(cred); }
   catch (e) { console.error("FRETE token falhou", e.message, JSON.stringify(e.detalhe || "").slice(0, 300)); return { uf, opts: base }; }
 
-  const res = await Promise.all(SERVICOS.map((s, i) => cotarServico(tk, s, destino, dim).catch(e => {
-    if (e.status === 401 || e.status === 403) tokenCache = null;
-    console.error("FRETE", s.nome, "falhou", e.message, JSON.stringify(e.detalhe || "").slice(0, 300));
-    return base[i];
-  })));
+  const res = await Promise.all(SERVICOS.map(async (s, i) => {
+    try {
+      const partes = await Promise.all(tamanhos.map(([n]) => cotarServico(tk, s, destino, dimensoes(n))));
+      const valor = partes.reduce((soma, o, k) => soma + o.valor * tamanhos[k][1], 0);
+      return Object.assign({}, partes[0], { valor: +valor.toFixed(2) });
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) tokenCache = null;
+      console.error("FRETE", s.nome, "falhou", e.message, JSON.stringify(e.detalhe || "").slice(0, 300));
+      return base[i];
+    }
+  }));
   // prazo dos Correios faltando: usa o da tabela
   const opts = res.map((o, i) => (o.prazo ? o : Object.assign({}, o, { prazo: base[i].prazo })));
   if (opts.every(o => o.fonte === "correios")) await gravarCache(chave, opts);
