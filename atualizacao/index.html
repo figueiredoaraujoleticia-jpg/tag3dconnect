@@ -526,6 +526,7 @@ footer a { color: var(--gold-2); }
   function save() { try { localStorage.setItem("t3d-cart", JSON.stringify(cart)); } catch (e) {} renderCount(); }
   function units() { return Object.keys(cart).reduce(function (s, k) { return s + cart[k]; }, 0); }
   function subtotal() { return PRODUCTS.reduce(function (s, p) { return s + (cart[p.id] || 0) * p.preco; }, 0); }
+  function shipName() { if (!ship) return ""; var o = ship.opts.find(function (x) { return x.id === shipChoice; }); return o ? o.nome : ""; }
   function shipValue() { if (!ship) return 0; var o = ship.opts.find(function (x) { return x.id === shipChoice; }); return o ? o.valor : 0; }
   function renderCount() { $("cartCount").textContent = units(); }
   renderCount();
@@ -539,7 +540,7 @@ footer a { color: var(--gold-2); }
 
   function summary(withShip) {
     return '<div class="sum"><div><span>Subtotal (' + units() + ' un.)</span><span>' + brl(subtotal()) + '</span></div>' +
-      (withShip ? '<div><span>Frete ' + (ship ? shipChoice.toUpperCase() : '') + '</span><span>' + (ship ? brl(shipValue()) : 'informe o CEP') + '</span></div>' : '') +
+      (withShip ? '<div><span>Frete ' + shipName() + '</span><span>' + (ship ? brl(shipValue()) : 'informe o CEP') + '</span></div>' : '') +
       '<div class="total"><span>Total</span><span>' + brl(subtotal() + (withShip ? shipValue() : 0)) + '</span></div></div>';
   }
 
@@ -547,7 +548,7 @@ footer a { color: var(--gold-2); }
     var linhas = ["*Novo pedido Tag 3D.connect*", "Pagamento: " + pagamento, ""];
     unitList().forEach(function (u, n) { var l = links[u.key]; linhas.push("Chaveiro " + (n + 1) + " (" + u.p.id + "): " + LINK[l.tipo].nome + " " + l.valor); });
     linhas.push("", "Nome: " + buyer.nome, "WhatsApp: " + buyer.tel, "Endereço: " + buyer.end, "CEP: " + buyer.cep,
-      "Frete: " + shipChoice.toUpperCase() + " " + brl(shipValue()), "*Total: " + brl(subtotal() + shipValue()) + "*");
+      "Frete: " + shipName() + " " + brl(shipValue()), "*Total: " + brl(subtotal() + shipValue()) + "*");
     if (afiliado()) linhas.push("Indicação: " + afiliado());
     return linhas.join("\n");
   }
@@ -606,6 +607,7 @@ footer a { color: var(--gold-2); }
         calcBtn.disabled = false;
         if (!$("shipOut")) return;
         ship = q;
+        if (ship && !ship.opts.some(function (o) { return o.id === shipChoice; })) shipChoice = "pac";
         $("shipErr").textContent = ship ? "" : "Digite um CEP com 8 números.";
         $("shipOut").innerHTML = !ship ? "" : ship.opts.map(function (o) {
           return '<label class="ship-opt"><input type="radio" name="ship" value="' + o.id + '"' + (o.id === shipChoice ? " checked" : "") + '><span class="grow"><b>' + o.nome + '</b><small>' + o.prazo + ' dias úteis · saindo de Águas Claras (DF) para ' + ship.uf + '</small></span><span class="price">' + brl(o.valor) + '</span></label>';

@@ -23,9 +23,10 @@ module.exports = async (req, res) => {
   if (!itens.length || !cotacao) return res.status(400).json({ erro: "Carrinho ou CEP inválido" });
 
   // Frete recalculado no servidor (Correios, com tabela de reserva se a API falhar).
-  const modo = body.frete === "sedex" ? "sedex" : "pac";
-  const frete = cotacao.opts.find(o => o.id === modo).valor;
-  itens.push({ id: "frete", title: "Frete " + modo.toUpperCase() + " (Correios)", quantity: 1, unit_price: frete.toFixed(2) });
+  const opcao = cotacao.opts.find(o => o.id === body.frete) || cotacao.opts.find(o => o.id === "pac");
+  const modo = opcao.id;
+  const frete = opcao.valor;
+  itens.push({ id: "frete", title: "Frete " + opcao.nome + " (Correios)", quantity: 1, unit_price: frete.toFixed(2) });
   const total = itens.reduce((s, i) => s + Number(i.unit_price) * i.quantity, 0).toFixed(2);
 
   const site = "https://" + req.headers.host;
