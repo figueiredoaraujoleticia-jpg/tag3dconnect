@@ -4,7 +4,7 @@
 
 - Quando o cliente digita o CEP (na seção "Calcule o frete" ou no carrinho), o site pergunta o valor ao endereço `/api/frete`.
 - Esse endereço consulta a API oficial dos Correios com o seu contrato e devolve **PAC** e **SEDEX**, com valor e prazo.
-- O pacote é calculado a partir do peso e das medidas de 1 chaveiro e da embalagem (arquivo `api/_frete.js`, bloco `PACOTE`). Cada embalagem leva 1 chaveiro; um pedido com vários chaveiros vira vários envios e o frete soma os envios. O prazo mostrado já inclui 1 dia útil para postar.
+- O pacote é calculado a partir do peso e das medidas de 1 chaveiro e da embalagem (arquivo `api/_frete.js`, bloco `PACOTE`). Cada sacolinha leva até 10 chaveiros; pedidos maiores viram mais de um envio e o frete soma os envios. O prazo mostrado já inclui 1 dia útil para postar.
 - Cada cotação fica guardada por 6 horas, para o site responder rápido e não consultar os Correios a cada visita.
 - **Se os Correios demorarem mais de 4 segundos, estiverem fora do ar ou as credenciais estiverem erradas, o site usa a tabela antiga por região.** A venda nunca trava.
 - No pagamento com cartão, o frete é calculado de novo no servidor, então ninguém consegue mudar o valor pelo navegador.

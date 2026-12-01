@@ -22,8 +22,8 @@ const PACOTE = {
   comprimentoCm: 16,     // EXEMPLO: comprimento da embalagem
   larguraCm: 11,         // EXEMPLO: largura da embalagem
   alturaCm: 3,           // EXEMPLO: altura da embalagem com 1 chaveiro
-  alturaPorUnidadeCm: 0, // a altura não muda: até 3 chaveiros cabem na mesma embalagem
-  porEmbalagem: 1        // REAL (Leticia): 1 chaveiro por embalagem (cada chaveiro é um envio)
+  alturaPorUnidadeCm: 0, // sacolinha: a altura não muda com a quantidade
+  porEmbalagem: 10       // REAL (Leticia): até 10 chaveiros numa sacolinha (acima disso, mais de um envio)
 };
 const DIAS_PREPARO = 1;  // REAL (Leticia): posta em 1 dia útil. Dias úteis somados ao prazo dos Correios (tempo de produção/postagem)
 
