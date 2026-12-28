@@ -1,7 +1,8 @@
 // Endereço dos pedidos da loja: /api/pedidos (sempre POST com JSON { acao: ... }).
 //
 // Ação pública (usada pelo site):
-//   novo-pix   registra um pedido Pix quando o cliente toca em "Já paguei" (fica "aguardando")
+//   novo-pix   registra um pedido Pix quando o cliente toca em "Já paguei" (fica "aguardando") e avisa no WhatsApp
+//   conferir   o cliente voltou do Mercado Pago: confere o pagamento do cartão e, se aprovado, avisa no WhatsApp
 //
 // Ações do painel (exigem o cabeçalho x-admin-senha igual à variável ADMIN_SENHA):
 //   listar     todos os pedidos; os de cartão têm o status conferido no Mercado Pago
@@ -12,6 +13,7 @@
 const crypto = require("crypto");
 const { db, dbConfigurado } = require("./_afiliados-db");
 const { salvarPedido } = require("./_pedidos");
+const { avisarVenda } = require("./_whatsapp");
 const { criarPrePostagens, pedirRotulo, baixarRotulo, testarAcesso } = require("./_etiqueta");
 
 const espera = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -54,6 +56,27 @@ async function statusMP(mpId) {
   } catch (e) { return null; }
 }
 
+// Avisa a venda no WhatsApp uma vez só por pedido (marca "avisado" no registro).
+async function avisarUmaVez(p) {
+  if (p.avisado) return;
+  if (await avisarVenda(p)) { p.avisado = new Date().toISOString(); await db([["HSET", "pd:pedidos", p.pedido, JSON.stringify(p)]]); }
+}
+
+// Pedido de cartão ainda "aguardando": pergunta ao Mercado Pago e atualiza (pago avisa no WhatsApp).
+async function atualizarPeloMP(p) {
+  const mp = await statusMP(p.mpId);
+  if (!mp) return;
+  p.mp = mp.status;
+  let novo = null;
+  if (mp.status === "processed") novo = "pago";
+  else if (["canceled", "expired", "failed", "refunded", "charged_back"].includes(mp.status)) novo = "cancelado";
+  if (!novo) return;
+  p.status = novo; p.auto = true;
+  await db([["HSET", "pd:pedidos", p.pedido, JSON.stringify(p)]]);
+  await espelharAfiliado(p.pedido, novo);
+  if (novo === "pago") await avisarUmaVez(p);
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ erro: "Use POST" });
@@ -70,7 +93,18 @@ module.exports = async (req, res) => {
       if (!/^T3D-PIX-\d{10,16}$/.test(pedido)) return res.status(400).json({ erro: "Pedido inválido" });
       const p = await salvarPedido({ pedido, metodo: "pix", itens: body.itens, comprador: body.comprador, frete: body.frete,
         total: body.total, chaveiros: body.chaveiros, afiliado: body.afiliado });
+      if (p) await avisarUmaVez(p);
       return res.status(200).json({ salvo: !!p });
+    }
+
+    if (acao === "conferir") {
+      const pedido = String(body.pedido || "");
+      if (!/^T3D-\d{10,16}$/.test(pedido)) return res.status(400).json({ erro: "Pedido inválido" });
+      const [raw] = await db([["HGET", "pd:pedidos", pedido]]);
+      if (!raw) return res.status(404).json({ erro: "Pedido não encontrado" });
+      const p = JSON.parse(raw);
+      if (p.status === "aguardando" && p.mpId) await atualizarPeloMP(p);
+      return res.status(200).json({ status: p.status });
     }
 
     if (!senhaOk(req)) return res.status(401).json({ erro: "Senha incorreta" });
@@ -81,19 +115,7 @@ module.exports = async (req, res) => {
       for (let i = 0; raw && i < raw.length; i += 2) pedidos.push(JSON.parse(raw[i + 1]));
       // Cartão ainda "aguardando": confere no Mercado Pago e atualiza sozinho.
       const conferir = pedidos.filter(function (p) { return p.metodo !== "pix" && p.status === "aguardando" && p.mpId; }).slice(0, 30);
-      await Promise.all(conferir.map(async function (p) {
-        const mp = await statusMP(p.mpId);
-        if (!mp) return;
-        p.mp = mp.status;
-        let novo = null;
-        if (mp.status === "processed") novo = "pago";
-        else if (["canceled", "expired", "failed", "refunded", "charged_back"].includes(mp.status)) novo = "cancelado";
-        if (novo) {
-          p.status = novo; p.auto = true;
-          await db([["HSET", "pd:pedidos", p.pedido, JSON.stringify(p)]]);
-          await espelharAfiliado(p.pedido, novo);
-        }
-      }));
+      await Promise.all(conferir.map(atualizarPeloMP));
       pedidos.sort(function (a, b) { return a.data < b.data ? 1 : -1; });
       return res.status(200).json({ pedidos });
     }
@@ -123,6 +145,13 @@ module.exports = async (req, res) => {
       }
       const [raw] = await db([["GET", "cfg:remetente"]]);
       return res.status(200).json({ remetente: raw ? JSON.parse(raw) : null });
+    }
+
+    if (acao === "testar-whatsapp") {
+      if (!process.env.CALLMEBOT_APIKEY) return res.status(200).json({ ok: false, motivo: "Falta colocar a chave CALLMEBOT_APIKEY na Vercel." });
+      const ok = await avisarVenda({ pedido: "TESTE", metodo: "pix", total: 67.9, frete: { id: "retirada" },
+        chaveiros: [{ cor: "preto", tipo: "instagram", valor: "@exemplo" }], comprador: { nome: "Teste do painel", tel: "-" } });
+      return res.status(200).json({ ok, motivo: ok ? "" : "O CallMeBot não aceitou. Confira a chave e o número." });
     }
 
     if (acao === "testar-correios") {

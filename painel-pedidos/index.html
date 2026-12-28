@@ -128,7 +128,8 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
       <label>Cidade<input id="rCidade" maxlength="30" required></label>
       <label>UF<input id="rUf" maxlength="2" required></label>
       <div><button class="btn gold" type="submit">Salvar remetente</button> <span class="lbl-msg" id="remMsg"></span></div>
-      <div><button class="btn ghost" type="button" id="testCorreios">Testar acesso à etiqueta</button> <span class="lbl-msg" id="testMsg"></span></div>
+      <div><button class="btn ghost" type="button" id="testCorreios">Testar acesso à etiqueta</button> <span class="lbl-msg" id="testMsg"></span>
+        <br><button class="btn ghost" type="button" id="testZap" style="margin-top:8px">Testar aviso no WhatsApp</button> <span class="lbl-msg" id="zapMsg"></span></div>
     </form>
   </details>
   <div class="list" id="lista"></div>
@@ -333,6 +334,14 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
       $("testMsg").className = "lbl-msg " + (d.ok ? "ok" : "bad");
       $("testMsg").textContent = d.ok ? "Tudo certo: o seu contrato já pode gerar etiquetas." : (d.motivo || d.erro || "Não foi possível testar.");
     }).catch(function () { b.disabled = false; $("testMsg").textContent = "Sem conexão."; });
+  };
+  $("testZap").onclick = function () {
+    var b = this; b.disabled = true; $("zapMsg").className = "lbl-msg"; $("zapMsg").textContent = "Enviando mensagem de teste…";
+    api({ acao: "testar-whatsapp" }).then(function (d) {
+      b.disabled = false;
+      $("zapMsg").className = "lbl-msg " + (d.ok ? "ok" : "bad");
+      $("zapMsg").textContent = d.ok ? "Enviado! Confira o WhatsApp." : (d.motivo || d.erro || "Não foi possível testar.");
+    }).catch(function () { b.disabled = false; $("zapMsg").textContent = "Sem conexão."; });
   };
   var carregarOrig = carregar;
   carregar = function () { return carregarOrig().then(function () { if (!$("app").hidden && !carregar.rem) { carregar.rem = true; carregarRemetente(); } }); };

@@ -692,7 +692,7 @@ footer a { color: var(--gold-2); }
               links: unitList().map(function (u) { return { cor: u.p.id, tipo: links[u.key].tipo, valor: links[u.key].valor }; }) }) })
             .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
             .then(function (d) {
-              try { localStorage.setItem("t3d-order", JSON.stringify({ nome: buyer.nome, texto: orderText("Cartão de " + (payMethod === "credito" ? "crédito" : "débito") + " pelo Mercado Pago, pedido " + d.pedido) })); } catch (e) {}
+              try { localStorage.setItem("t3d-order", JSON.stringify({ nome: buyer.nome, pedido: d.pedido, texto: orderText("Cartão de " + (payMethod === "credito" ? "crédito" : "débito") + " pelo Mercado Pago, pedido " + d.pedido) })); } catch (e) {}
               window.location.href = d.url;
             })
             .catch(function () { btn.disabled = false; btn.textContent = "Pagar " + brl(total) + " com Mercado Pago";
@@ -732,6 +732,9 @@ footer a { color: var(--gold-2); }
     history.replaceState(null, "", location.pathname);
     if (st === "recusado") { step = 0; openDrawer(); return; }
     if (!saved) return;
+    // Confere o pagamento no servidor: se aprovado, a loja recebe o aviso da venda no WhatsApp.
+    if (saved.pedido) fetch("/api/pedidos", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acao: "conferir", pedido: saved.pedido }) }).catch(function () {});
     doneInfo = { titulo: st === "aprovado" ? "Pagamento aprovado, " + saved.nome.split(" ")[0] + "!" : "Pagamento em análise",
       aviso: "Agora envie o pedido pelo WhatsApp para gravarmos os links dos seus chaveiros e postarmos a entrega.",
       texto: saved.texto + (st === "aprovado" ? "\nStatus: aprovado" : "\nStatus: em análise") };

@@ -41,7 +41,8 @@ async function salvarPedido(dados) {
     if (!dbConfigurado()) return null;
     const p = montarPedido(dados);
     if (!p) return null;
-    await db([["HSETNX", "pd:pedidos", p.pedido, JSON.stringify(p)]]);
+    const [novo] = await db([["HSETNX", "pd:pedidos", p.pedido, JSON.stringify(p)]]);
+    if (!novo) return null; // já existia: não grava de novo nem avisa duas vezes
     console.log("PEDIDO_SALVO", p.pedido, p.metodo, p.total);
     return p;
   } catch (e) {
