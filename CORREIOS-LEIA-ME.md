@@ -30,3 +30,12 @@ Depois faça um novo deploy (Deployments > ⋯ > Redeploy) para as variáveis va
 Abra `https://tag3dconnect.vercel.app/api/frete?cep=01310100&qtd=1`.
 - `"fonte":"correios"`: está usando o seu contrato.
 - `"fonte":"tabela"`: está usando a tabela de reserva. O motivo aparece nos **Logs** da Vercel, nas linhas que começam com `FRETE`.
+
+# Etiqueta dos Correios (painel de pedidos)
+
+- No painel `/painel-pedidos/`, cada pedido **pago** tem o botão **Gerar etiqueta**. Ele cria a pré-postagem no seu contrato e baixa o PDF da etiqueta. O código de rastreio entra sozinho no pedido.
+- Pedidos com mais de 10 chaveiros viram mais de uma etiqueta (uma por sacolinha), no mesmo PDF.
+- Antes da primeira etiqueta, preencha **Dados do remetente** no painel. Eles ficam no banco de dados, não no código.
+- No portal **CWS** dos Correios (cws.correios.com.br > Gestão de acesso a APIs), o seu código de acesso precisa ter a API **Pré-postagem** liberada. Sem isso, o painel mostra "Os Correios recusaram o acesso".
+- A declaração de conteúdo sai como "Chaveiro com tag NFC", com a quantidade e R$ 67,90 por unidade.
+- Pedidos feitos antes de 28/12/2026 têm o endereço num campo só: para eles, use o Meu Correios.

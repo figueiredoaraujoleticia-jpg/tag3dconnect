@@ -597,7 +597,12 @@ footer a { color: var(--gold-2); }
         '<div class="field"><label for="bName">Nome completo</label><input id="bName" autocomplete="name" value="' + esc(buyer.nome || "") + '"></div>' +
         '<div class="field"><label for="bPhone">WhatsApp</label><input id="bPhone" inputmode="tel" autocomplete="tel" placeholder="(61) 90000-0000" value="' + esc(buyer.tel || "") + '"></div>' +
         '<div class="row"><div class="field"><label for="bCep">CEP de entrega</label><input id="bCep" inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="postal-code" value="' + esc(buyer.cep || "") + '"></div><button class="btn btn-navy" type="button" id="calc">Calcular frete</button></div>' +
-        '<div class="field"><label for="bAddr">Endereço, número e complemento</label><input id="bAddr" autocomplete="street-address" value="' + esc(buyer.end || "") + '"></div>' +
+        '<div class="field"><label for="bRua">Rua / avenida</label><input id="bRua" autocomplete="address-line1" value="' + esc(buyer.rua || "") + '"></div>' +
+        '<div class="row"><div class="field" style="flex:0 1 120px;min-width:100px"><label for="bNum">Número</label><input id="bNum" placeholder="S/N" value="' + esc(buyer.numero || "") + '"></div>' +
+        '<div class="field"><label for="bComp">Complemento (opcional)</label><input id="bComp" autocomplete="address-line2" placeholder="Apto, bloco, casa" value="' + esc(buyer.complemento || "") + '"></div></div>' +
+        '<div class="field"><label for="bBairro">Bairro</label><input id="bBairro" value="' + esc(buyer.bairro || "") + '"></div>' +
+        '<div class="row"><div class="field"><label for="bCidade">Cidade</label><input id="bCidade" autocomplete="address-level2" value="' + esc(buyer.cidade || "") + '"></div>' +
+        '<div class="field" style="flex:0 1 90px;min-width:80px"><label for="bUf">UF</label><input id="bUf" maxlength="2" autocomplete="address-level1" value="' + esc(buyer.uf || "") + '"></div></div>' +
         '<div id="shipOut" class="ship-opts"></div><p id="shipErr" class="err"></p>';
       maskCep($("bCep"));
       var drawShip = function () {
@@ -616,13 +621,32 @@ footer a { color: var(--gold-2); }
         foot.querySelector(".sum").outerHTML = summary(true);
         });
       };
-      $("calc").onclick = drawShip;
+      // Preenche rua, bairro, cidade e UF a partir do CEP (ViaCEP). Se falhar, o cliente digita.
+      var buscarCep = function () {
+        var d = $("bCep").value.replace(/\D/g, ""); if (d.length !== 8 || buscarCep.ultimo === d) return; buscarCep.ultimo = d;
+        fetch("https://viacep.com.br/ws/" + d + "/json/").then(function (r) { return r.json(); }).then(function (a) {
+          if (!a || a.erro || !$("bRua")) return;
+          if (a.logradouro) $("bRua").value = a.logradouro;
+          if (a.bairro) $("bBairro").value = a.bairro;
+          if (a.localidade) $("bCidade").value = a.localidade;
+          if (a.uf) $("bUf").value = a.uf;
+          if (a.complemento && !$("bComp").value) $("bComp").value = a.complemento;
+          (a.logradouro ? $("bNum") : $("bRua")).focus();
+        }).catch(function () {});
+      };
+      $("bCep").addEventListener("input", buscarCep);
+      $("calc").onclick = function () { buscarCep(); drawShip(); };
       foot.innerHTML = summary(true) + '<div class="row"><button class="btn btn-ghost" style="color:var(--navy);border-color:var(--line)" type="button" id="back">Voltar</button><button class="btn btn-gold" style="flex:1" type="button" id="next">Ir para pagamento</button></div>';
       if (buyer.cep) drawShip();
       $("back").onclick = function () { step = 1; render(); };
       $("next").onclick = function () {
-        buyer = { nome: $("bName").value.trim(), tel: $("bPhone").value.trim(), cep: $("bCep").value, end: $("bAddr").value.trim() };
-        if (!buyer.nome || !buyer.end) { $("shipErr").textContent = "Preencha nome e endereço para continuar."; return; }
+        var v = function (id) { return $(id).value.trim(); };
+        buyer = { nome: v("bName"), tel: v("bPhone"), cep: $("bCep").value, rua: v("bRua"), numero: v("bNum"), complemento: v("bComp"),
+          bairro: v("bBairro"), cidade: v("bCidade"), uf: v("bUf").toUpperCase() };
+        buyer.end = buyer.rua + ", " + (buyer.numero || "s/n") + (buyer.complemento ? " - " + buyer.complemento : "") + " - " + buyer.bairro + ", " + buyer.cidade + "/" + buyer.uf;
+        var falta = [["nome", buyer.nome], ["rua", buyer.rua], ["bairro", buyer.bairro], ["cidade", buyer.cidade], ["UF", buyer.uf.length === 2]]
+          .filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
+        if (falta.length) { $("shipErr").textContent = "Preencha: " + falta.join(", ") + "."; return; }
         if (!ship) { $("shipErr").textContent = "Calcule o frete pelo CEP para continuar."; return; }
         step = 3; render();
       };
@@ -672,7 +696,7 @@ footer a { color: var(--gold-2); }
         var pedidoPix = "T3D-PIX-" + Date.now();
         fetch("/api/pedidos", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ acao: "novo-pix", pedido: pedidoPix, itens: cart, comprador: buyer, total: subtotal() + shipValue(),
-            frete: { nome: shipName(), valor: shipValue() }, afiliado: afiliado(),
+            frete: { id: shipChoice, nome: shipName(), valor: shipValue() }, afiliado: afiliado(),
             chaveiros: unitList().map(function (u) { return { cor: u.p.id, tipo: links[u.key].tipo, valor: links[u.key].valor }; }) }) }).catch(function () {});
         if (afiliado()) fetch("/api/afiliados", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ acao: "venda-pix", codigo: afiliado(), pedido: pedidoPix, itens: cart, total: subtotal() + shipValue(), comprador: { nome: buyer.nome } }) }).catch(function () {});

@@ -6,10 +6,16 @@
 // Ações do painel (exigem o cabeçalho x-admin-senha igual à variável ADMIN_SENHA):
 //   listar     todos os pedidos; os de cartão têm o status conferido no Mercado Pago
 //   status     muda o status: aguardando, pago, enviado, cancelado (e o código de rastreio)
+//   remetente  lê os dados do remetente da etiqueta (ou salva, se vier "dados")
+//   etiqueta   cria a pré-postagem nos Correios (se ainda não existe) e devolve o PDF da etiqueta
 
 const crypto = require("crypto");
 const { db, dbConfigurado } = require("./_afiliados-db");
 const { salvarPedido } = require("./_pedidos");
+const { criarPrePostagens, pedirRotulo, baixarRotulo } = require("./_etiqueta");
+
+const espera = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+function campo(v, n) { return String(v == null ? "" : v).trim().slice(0, n); }
 
 const STATUS = ["aguardando", "pago", "enviado", "cancelado"];
 
@@ -104,6 +110,53 @@ module.exports = async (req, res) => {
       await db([["HSET", "pd:pedidos", pedido, JSON.stringify(p)]]);
       await espelharAfiliado(pedido, p.status);
       return res.status(200).json({ ok: true, pedido: p });
+    }
+
+    if (acao === "remetente") {
+      if (body.dados) {
+        const d = body.dados, rem = {};
+        [["nome", 50], ["documento", 18], ["tel", 20], ["email", 50], ["cep", 9], ["rua", 50], ["numero", 6], ["complemento", 30], ["bairro", 30], ["cidade", 30], ["uf", 2]]
+          .forEach(function (f) { rem[f[0]] = campo(d[f[0]], f[1]); });
+        rem.uf = rem.uf.toUpperCase();
+        await db([["SET", "cfg:remetente", JSON.stringify(rem)]]);
+        return res.status(200).json({ ok: true, remetente: rem });
+      }
+      const [raw] = await db([["GET", "cfg:remetente"]]);
+      return res.status(200).json({ remetente: raw ? JSON.parse(raw) : null });
+    }
+
+    if (acao === "etiqueta") {
+      const pedido = String(body.pedido || "").slice(0, 40);
+      const [raw, rawRem] = await db([["HGET", "pd:pedidos", pedido], ["GET", "cfg:remetente"]]);
+      if (!raw) return res.status(404).json({ erro: "Pedido não encontrado" });
+      const p = JSON.parse(raw);
+      if (p.status === "cancelado" || p.status === "aguardando") return res.status(400).json({ erro: "Confirme o pagamento antes de gerar a etiqueta." });
+      const salvar = function () { return db([["HSET", "pd:pedidos", pedido, JSON.stringify(p)]]); };
+      try {
+        p.etiqueta = p.etiqueta || {};
+        if (!p.etiqueta.objetos) {
+          p.etiqueta.objetos = await criarPrePostagens(p, rawRem ? JSON.parse(rawRem) : null);
+          const codigos = p.etiqueta.objetos.map(function (o) { return o.codigoObjeto; }).filter(Boolean);
+          if (codigos.length && !p.rastreio) p.rastreio = codigos.join(" ");
+          p.etiqueta.criada = new Date().toISOString();
+          await salvar();
+        }
+        const ids = p.etiqueta.objetos.map(function (o) { return o.id; });
+        for (let tentativa = 0; tentativa < 4; tentativa++) {
+          if (!p.etiqueta.recibo) { p.etiqueta.recibo = await pedirRotulo(ids); await salvar(); await espera(2500); }
+          const b = await baixarRotulo(p.etiqueta.recibo);
+          if (b.pdf) return res.status(200).json({ pdf: b.pdf, nome: "etiqueta-" + pedido + ".pdf", pedido: p });
+          if (b.pendente) { p.etiqueta.recibo = null; await salvar(); }
+          await espera(2000);
+        }
+        return res.status(202).json({ emGeracao: true, pedido: p, erro: "Os Correios ainda estão gerando a etiqueta. Clique de novo em alguns segundos." });
+      } catch (e) {
+        console.log("ETIQUETA_ERRO", pedido, e.status || "", e.message);
+        const m = e.codigo === "DADOS" || e.codigo === "SEM_CORREIOS" ? e.message
+          : (e.status === 401 || e.status === 403) ? "Os Correios recusaram o acesso. Confira se a API de Pré-postagem está liberada no portal CWS para o seu código de acesso."
+          : "Os Correios recusaram: " + e.message;
+        return res.status(e.codigo === "DADOS" ? 400 : 502).json({ erro: m });
+      }
     }
 
     return res.status(400).json({ erro: "Ação desconhecida" });

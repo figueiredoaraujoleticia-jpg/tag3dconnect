@@ -76,6 +76,14 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
 .err { color:var(--bad); font-size:14px; min-height:1em; margin:8px 0 0; }
 .setup { background:#fffaf0; border:1px solid #f0d9a8; border-radius:14px; padding:18px; }
 .setup ol { margin:8px 0 0; padding-left:20px; }
+.rem { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; }
+.rem summary { font:600 16px var(--font-display); cursor:pointer; }
+.rem form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:12px; align-items:end; }
+.rem label { font-size:13px; font-weight:600; color:var(--muted); display:grid; gap:4px; }
+.rem input { width:100%; }
+.rem.falta { border-color:#f0d9a8; background:#fffaf0; }
+.lbl-msg { font-size:13px; }
+.lbl-msg.bad { color:var(--bad); } .lbl-msg.ok { color:var(--ok); }
 </style>
 </head>
 <body>
@@ -104,6 +112,24 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
     <div class="filters" id="filtros" role="group" aria-label="Filtrar pedidos"></div>
     <input id="busca" type="search" placeholder="Buscar nome, pedido, link…" aria-label="Buscar pedidos">
   </div>
+  <details class="rem" id="remBox">
+    <summary id="remSum">Dados do remetente (para a etiqueta)</summary>
+    <p class="hint" style="margin:8px 0 0">Saem na etiqueta como remetente. Ficam guardados só no seu banco de dados, não no código do site.</p>
+    <form id="remForm">
+      <label>Nome ou razão social<input id="rNome" maxlength="50" required></label>
+      <label>CPF ou CNPJ<input id="rDoc" maxlength="18" inputmode="numeric"></label>
+      <label>Celular com DDD<input id="rTel" maxlength="20" inputmode="tel"></label>
+      <label>E-mail<input id="rEmail" maxlength="50" type="email"></label>
+      <label>CEP<input id="rCep" maxlength="9" inputmode="numeric" required></label>
+      <label>Rua / quadra<input id="rRua" maxlength="50" required></label>
+      <label>Número<input id="rNum" maxlength="6" placeholder="S/N"></label>
+      <label>Complemento<input id="rComp" maxlength="30"></label>
+      <label>Bairro<input id="rBairro" maxlength="30" required></label>
+      <label>Cidade<input id="rCidade" maxlength="30" required></label>
+      <label>UF<input id="rUf" maxlength="2" required></label>
+      <div><button class="btn gold" type="submit">Salvar remetente</button> <span class="lbl-msg" id="remMsg"></span></div>
+    </form>
+  </details>
   <div class="list" id="lista"></div>
 </main>
 
@@ -151,7 +177,7 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
 
   $("loginForm").onsubmit = function (e) { e.preventDefault(); senha = $("senha").value; carregar(); };
   $("sair").onclick = function () { try { sessionStorage.removeItem("t3d-admin"); } catch (e) {} location.reload(); };
-  $("atualizar").onclick = carregar;
+  $("atualizar").onclick = function () { carregar(); };
   $("busca").oninput = function () { busca = this.value.trim().toLowerCase(); renderLista(); };
 
   function render() {
@@ -187,6 +213,11 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
     return "https://wa.me/" + (d.length <= 11 ? "55" + d : d) + "?text=" + encodeURIComponent(msg);
   }
 
+  function enderecoHtml(c) {
+    if (!c.rua) return esc(c.end || "—") + '<br>CEP ' + esc(c.cep || "—");
+    return esc(c.rua) + ', ' + esc(c.numero || "S/N") + (c.complemento ? ' · ' + esc(c.complemento) : '') +
+      '<br>' + esc(c.bairro) + ' · ' + esc(c.cidade) + '/' + esc(c.uf) + '<br>CEP ' + esc(c.cep || "—");
+  }
   function renderLista() {
     var lista = pedidos.filter(function (p) {
       if (filtro !== "todos" && p.status !== filtro) return false;
@@ -212,20 +243,23 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
         '<button class="btn sm ghost" data-st="cancelado" data-p="' + esc(p.pedido) + '">Cancelar</button>' +
         '<span class="hint">' + (p.metodo === "pix" ? "Confira no app do Inter se o Pix de " + brl(p.total) + " entrou." : "Ainda sem aprovação no Mercado Pago" + (p.mp ? " (" + esc(p.mp) + ")" : "") + ".") + '</span>';
       else if (p.status === "pago") acts =
-        '<input id="r-' + esc(p.pedido) + '" placeholder="Código de rastreio (opcional)" maxlength="40" aria-label="Código de rastreio">' +
+        '<input id="r-' + esc(p.pedido) + '" placeholder="Código de rastreio (opcional)" maxlength="40" aria-label="Código de rastreio" value="' + esc(p.rastreio || "") + '">' +
+        '<button class="btn sm gold" data-etq="' + esc(p.pedido) + '">' + (p.etiqueta && p.etiqueta.objetos ? 'Baixar etiqueta' : 'Gerar etiqueta') + '</button>' +
         '<button class="btn sm" data-st="enviado" data-p="' + esc(p.pedido) + '">Marcar como enviado</button>' +
         '<button class="btn sm ghost" data-st="aguardando" data-p="' + esc(p.pedido) + '">Voltar para a confirmar</button>';
       else if (p.status === "enviado") acts =
         (p.rastreio ? '<span class="hint">Rastreio: <b class="code">' + esc(p.rastreio) + '</b></span>' : '') +
+        (p.etiqueta && p.etiqueta.objetos ? '<button class="btn sm ghost" data-etq="' + esc(p.pedido) + '">Baixar etiqueta</button>' : '') +
         '<button class="btn sm ghost" data-st="pago" data-p="' + esc(p.pedido) + '">Desfazer envio</button>';
       else acts = '<button class="btn sm ghost" data-st="aguardando" data-p="' + esc(p.pedido) + '">Reabrir pedido</button>';
+      acts += '<span class="lbl-msg" id="m-' + esc(p.pedido) + '"></span>';
       if (wa) acts += '<a class="btn sm green" href="' + esc(wa) + '" target="_blank" rel="noopener" style="margin-left:auto">WhatsApp do cliente</a>';
       return '<article class="order st-' + esc(p.status) + '">' +
         '<div class="o-head"><h3>' + esc(c.nome || "Sem nome") + '</h3><span class="tag ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span>' +
           '<span class="tag metodo">' + (METODO[p.metodo] || p.metodo) + '</span>' + (p.auto ? '<span class="meta">atualizado pelo Mercado Pago</span>' : '') +
           '<span class="total">' + brl(p.total) + '</span></div>' +
         '<div class="meta">' + dataBR(p.data) + ' · <span class="code">' + esc(p.pedido) + '</span>' + (p.afiliado ? ' · indicação <b>' + esc(p.afiliado) + '</b>' : '') + '</div>' +
-        '<div class="cols"><div><div class="lbl">Entrega</div>' + esc(c.end || "—") + '<br>CEP ' + esc(c.cep || "—") +
+        '<div class="cols"><div><div class="lbl">Entrega</div>' + enderecoHtml(c) +
           '<br>WhatsApp: ' + esc(c.tel || "—") + '<br><span class="meta">Frete ' + esc(p.frete && p.frete.nome) + ' ' + brl(p.frete && p.frete.valor) + ' · produtos ' + brl(p.subtotal) + '</span>' +
           '<div class="lbl" style="margin-top:10px">Cores</div><div class="cores" style="margin:0">' + cores + '</div></div>' +
           '<div><div class="lbl">Link de cada chaveiro</div><ul class="keys">' + (chaves || '<li>Sem links informados</li>') + '</ul></div></div>' +
@@ -236,6 +270,7 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.f) { filtro = b.dataset.f; render(); return; }
+    if (b.dataset.etq) { gerarEtiqueta(b); return; }
     if (b.dataset.st) {
       b.disabled = true;
       var corpo = { acao: "status", pedido: b.dataset.p, status: b.dataset.st };
@@ -246,6 +281,51 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
       }).catch(function () { b.disabled = false; b.textContent = "Sem conexão, tente de novo"; });
     }
   });
+
+  function gerarEtiqueta(b) {
+    var id = b.dataset.etq, msg = document.getElementById("m-" + id), orig = b.textContent;
+    b.disabled = true; b.textContent = "Gerando nos Correios…"; if (msg) { msg.className = "lbl-msg"; msg.textContent = ""; }
+    api({ acao: "etiqueta", pedido: id }).then(function (d) {
+      b.disabled = false; b.textContent = orig;
+      if (d.pedido) { pedidos = pedidos.map(function (p) { return p.pedido === d.pedido.pedido ? d.pedido : p; }); }
+      if (d.pdf) {
+        var bin = atob(d.pdf), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        var url = URL.createObjectURL(new Blob([arr], { type: "application/pdf" }));
+        var a = document.createElement("a"); a.href = url; a.download = d.nome || "etiqueta.pdf"; document.body.appendChild(a); a.click(); a.remove();
+        render();
+        var m2 = document.getElementById("m-" + id);
+        if (m2) { m2.className = "lbl-msg ok"; m2.innerHTML = 'Etiqueta baixada. <a href="' + url + '" target="_blank" rel="noopener">Abrir de novo</a>'; }
+        return;
+      }
+      render();
+      var m3 = document.getElementById("m-" + id);
+      if (m3) { m3.className = "lbl-msg " + (d.emGeracao ? "" : "bad"); m3.textContent = d.erro || "Não foi possível gerar a etiqueta."; }
+      if (d._status === 400 && /Remetente/.test(d.erro || "")) $("remBox").open = true;
+    }).catch(function () { b.disabled = false; b.textContent = orig; if (msg) { msg.className = "lbl-msg bad"; msg.textContent = "Sem conexão. Tente de novo."; } });
+  }
+
+  var REM = [["rNome", "nome"], ["rDoc", "documento"], ["rTel", "tel"], ["rEmail", "email"], ["rCep", "cep"], ["rRua", "rua"], ["rNum", "numero"],
+    ["rComp", "complemento"], ["rBairro", "bairro"], ["rCidade", "cidade"], ["rUf", "uf"]];
+  function carregarRemetente() {
+    api({ acao: "remetente" }).then(function (d) {
+      var r = d.remetente;
+      if (!r) { r = { cep: "71938-180", bairro: "Águas Claras", cidade: "Brasília", uf: "DF" }; $("remBox").classList.add("falta"); $("remBox").open = true;
+        $("remSum").textContent = "Preencha os dados do remetente para gerar etiquetas"; }
+      REM.forEach(function (f) { $(f[0]).value = r[f[1]] || ""; });
+    });
+  }
+  $("remForm").onsubmit = function (e) {
+    e.preventDefault(); var dados = {}; REM.forEach(function (f) { dados[f[1]] = $(f[0]).value; });
+    $("remMsg").className = "lbl-msg"; $("remMsg").textContent = "Salvando…";
+    api({ acao: "remetente", dados: dados }).then(function (d) {
+      if (d._status !== 200) { $("remMsg").className = "lbl-msg bad"; $("remMsg").textContent = d.erro || "Não salvou."; return; }
+      $("remMsg").className = "lbl-msg ok"; $("remMsg").textContent = "Salvo.";
+      $("remBox").classList.remove("falta"); $("remSum").textContent = "Dados do remetente (para a etiqueta)";
+    });
+  };
+  var carregarOrig = carregar;
+  carregar = function () { return carregarOrig().then(function () { if (!$("app").hidden && !carregar.rem) { carregar.rem = true; carregarRemetente(); } }); };
 
   if (senha) carregar();
 })();

@@ -211,4 +211,4 @@ async function calcularFrete(cep, unidades) {
   return { uf, opts };
 }
 
-module.exports = { calcularFrete, ufDoCep, limparCep };
+module.exports = { calcularFrete, ufDoCep, limparCep, credenciais, token, dimensoes, PACOTE, SERVICOS, CEP_ORIGEM };

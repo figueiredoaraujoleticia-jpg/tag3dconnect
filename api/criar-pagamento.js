@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
   const afiliado = limparCodigo(body.afiliado);
   console.log("PEDIDO", pedido, JSON.stringify({ comprador: body.comprador, cep: body.cep, frete: modo, links: body.links, afiliado }));
   await salvarPedido({ pedido, metodo: body.metodo === "debito" ? "debito" : "credito", mpId: data.id, itens: body.itens,
-    comprador: body.comprador, frete: { nome: opcao.nome, valor: frete }, total, chaveiros: body.links, afiliado });
+    comprador: body.comprador, frete: { id: opcao.id, nome: opcao.nome, valor: frete }, total, chaveiros: body.links, afiliado });
   if (afiliado) await registrarVenda({ codigo: afiliado, pedido, metodo: body.metodo === "debito" ? "debito" : "credito", itens: body.itens, total, comprador: body.comprador });
   const url = data.checkout_url || (data.config && data.config.online && data.config.online.checkout_url);
   if (!url) return res.status(502).json({ erro: "Resposta sem checkout_url" });
