@@ -13,7 +13,7 @@
 const crypto = require("crypto");
 const { db, dbConfigurado } = require("./_afiliados-db");
 const { salvarPedido } = require("./_pedidos");
-const { avisarVenda } = require("./_whatsapp");
+const { avisarVenda, configurado } = require("./_whatsapp");
 const { criarPrePostagens, pedirRotulo, baixarRotulo, testarAcesso } = require("./_etiqueta");
 
 const espera = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -148,10 +148,10 @@ module.exports = async (req, res) => {
     }
 
     if (acao === "testar-whatsapp") {
-      if (!process.env.CALLMEBOT_APIKEY) return res.status(200).json({ ok: false, motivo: "Falta colocar a chave CALLMEBOT_APIKEY na Vercel." });
-      const ok = await avisarVenda({ pedido: "TESTE", metodo: "pix", total: 67.9, frete: { id: "retirada" },
-        chaveiros: [{ cor: "preto", tipo: "instagram", valor: "@exemplo" }], comprador: { nome: "Teste do painel", tel: "-" } });
-      return res.status(200).json({ ok, motivo: ok ? "" : "O CallMeBot não aceitou. Confira a chave e o número." });
+      if (!configurado()) return res.status(200).json({ ok: false, motivo: "Faltam as variáveis WHATSAPP_TOKEN e WHATSAPP_PHONE_ID na Vercel." });
+      const r = await avisarVenda({ pedido: "TESTE", metodo: "pix", total: 67.9, frete: { id: "retirada" },
+        chaveiros: [{ cor: "preto", tipo: "instagram", valor: "@exemplo" }], comprador: { nome: "Teste do painel", tel: "-" } }, true);
+      return res.status(200).json({ ok: r.ok, motivo: r.ok ? "" : "O WhatsApp recusou: " + (r.erro || "confira o token, o número e o modelo.") });
     }
 
     if (acao === "testar-correios") {
