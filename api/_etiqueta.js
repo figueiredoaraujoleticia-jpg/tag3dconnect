@@ -126,6 +126,8 @@ async function testarAcesso() {
   try { tk = await token(cred); } catch (e) { return { ok: false, motivo: "Os Correios recusaram o usuário ou o código de acesso (" + (e.status || e.message) + ")." }; }
   try { await chamar("GET", "/v2/prepostagens?page=0&size=1", tk); return { ok: true }; }
   catch (e) {
+    // 400 "Filtro insuficiente" = a API aceitou o acesso e só pediu mais filtros na consulta: o contrato tem acesso.
+    if (e.status === 400) return { ok: true };
     if (e.status === 401 || e.status === 403) return { ok: false, motivo: "O contrato não tem acesso à API de Pré-postagem (" + e.status + "). " + e.message };
     return { ok: false, motivo: "Os Correios responderam " + (e.status || "") + ": " + e.message };
   }
