@@ -12,7 +12,7 @@
 const crypto = require("crypto");
 const { db, dbConfigurado } = require("./_afiliados-db");
 const { salvarPedido } = require("./_pedidos");
-const { criarPrePostagens, pedirRotulo, baixarRotulo } = require("./_etiqueta");
+const { criarPrePostagens, pedirRotulo, baixarRotulo, testarAcesso } = require("./_etiqueta");
 
 const espera = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 function campo(v, n) { return String(v == null ? "" : v).trim().slice(0, n); }
@@ -123,6 +123,12 @@ module.exports = async (req, res) => {
       }
       const [raw] = await db([["GET", "cfg:remetente"]]);
       return res.status(200).json({ remetente: raw ? JSON.parse(raw) : null });
+    }
+
+    if (acao === "testar-correios") {
+      const t = await testarAcesso();
+      console.log("TESTE_CORREIOS", JSON.stringify(t));
+      return res.status(200).json(t);
     }
 
     if (acao === "etiqueta") {

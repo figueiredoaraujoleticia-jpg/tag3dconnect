@@ -118,4 +118,17 @@ async function baixarRotulo(recibo) {
   }
 }
 
-module.exports = { criarPrePostagens, pedirRotulo, baixarRotulo };
+// Teste só de leitura: consulta 1 pré-postagem para ver se o contrato tem acesso à API.
+async function testarAcesso() {
+  const cred = credenciais();
+  if (!cred) return { ok: false, motivo: "As credenciais dos Correios não estão configuradas na Vercel." };
+  let tk;
+  try { tk = await token(cred); } catch (e) { return { ok: false, motivo: "Os Correios recusaram o usuário ou o código de acesso (" + (e.status || e.message) + ")." }; }
+  try { await chamar("GET", "/v2/prepostagens?page=0&size=1", tk); return { ok: true }; }
+  catch (e) {
+    if (e.status === 401 || e.status === 403) return { ok: false, motivo: "O contrato não tem acesso à API de Pré-postagem (" + e.status + "). " + e.message };
+    return { ok: false, motivo: "Os Correios responderam " + (e.status || "") + ": " + e.message };
+  }
+}
+
+module.exports = { criarPrePostagens, pedirRotulo, baixarRotulo, testarAcesso };
