@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/img/logo.jpg">
+<title>Pedidos · Tag 3D.connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root { --navy:#0b1a33; --navy-2:#13284d; --paper:#f5f7fb; --line:#dde3ee; --ink:#0b1a33; --muted:#5b6780; --gold:#c9a24a; --gold-2:#e3c77d;
+  --ok:#1f7a4d; --warn:#9a5b00; --bad:#a3262f; --blue:#1d4f9a;
+  --font-display:"Outfit","Segoe UI",system-ui,sans-serif; --font-body:"Manrope","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; } [hidden] { display:none !important; }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 var(--font-body); }
+h1,h2,h3 { font-family:var(--font-display); margin:0; line-height:1.2; }
+a { color:var(--blue); }
+header { background:var(--navy); color:#fff; padding:14px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+header img { width:36px; height:36px; border-radius:50%; }
+header h1 { font-size:18px; flex:1; }
+header .hbtn { background:none; border:1px solid #ffffff55; color:#fff; border-radius:8px; padding:6px 12px; cursor:pointer; font:inherit; text-decoration:none; font-size:14px; }
+main { max-width:1100px; margin:0 auto; padding:20px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); display:grid; gap:18px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; align-items:start; }
+.kpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+.kpi span { display:block; color:var(--muted); font-size:13px; }
+.kpi b { font:700 24px var(--font-display); font-variant-numeric:tabular-nums; }
+.kpi.alert { border-color:#f0d9a8; background:#fffaf0; }
+.cores { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; font-size:14px; }
+.cores i, .sw { display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid #0002; vertical-align:-1px; margin-right:5px; }
+.bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.filters { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
+.btn { font:600 14px var(--font-body); border:0; border-radius:9px; padding:8px 13px; cursor:pointer; background:var(--navy); color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.btn.gold { background:var(--gold); color:var(--navy); }
+.btn.ghost { background:#fff; border:1px solid var(--line); color:var(--ink); }
+.btn.green { background:#1fa855; }
+.btn.sm { padding:5px 10px; font-size:13px; }
+.btn:disabled { opacity:.5; cursor:default; }
+.filters button[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
+input { font:inherit; padding:8px 11px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:#fff; }
+input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+#busca { min-width:0; width:240px; max-width:100%; }
+@media (max-width:600px) { #busca { width:100%; } .filters { flex-basis:100%; } }
+.list { display:grid; gap:12px; }
+.order { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:12px; }
+.order.st-aguardando { border-left:4px solid var(--gold); }
+.order.st-pago { border-left:4px solid var(--ok); }
+.order.st-enviado { border-left:4px solid var(--blue); }
+.order.st-cancelado { opacity:.7; }
+.o-head { display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; }
+.o-head h3 { font-size:18px; }
+.o-head .total { margin-left:auto; font:700 18px var(--font-display); font-variant-numeric:tabular-nums; }
+.meta { color:var(--muted); font-size:13px; }
+.code { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+.tag { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; white-space:nowrap; }
+.tag.aguardando { background:#fff3dc; color:var(--warn); }
+.tag.pago { background:#e3f4ea; color:var(--ok); }
+.tag.enviado { background:#e4ecf8; color:var(--blue); }
+.tag.cancelado { background:#f6e3e5; color:var(--bad); }
+.tag.metodo { background:var(--paper); color:var(--ink); }
+.cols { display:grid; grid-template-columns:1fr 1.3fr; gap:16px; }
+@media (max-width:720px) { .cols { grid-template-columns:1fr; } }
+.cols > div { min-width:0; }
+.lbl { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; margin-bottom:4px; }
+.keys { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.keys li { display:flex; gap:8px; align-items:baseline; background:var(--paper); border-radius:8px; padding:6px 10px; overflow-wrap:anywhere; }
+.keys b { white-space:nowrap; }
+.acts { display:flex; gap:8px; flex-wrap:wrap; align-items:center; border-top:1px solid var(--line); padding-top:12px; }
+.acts input { width:190px; max-width:100%; font-size:14px; padding:6px 10px; }
+.hint { font-size:13px; color:var(--muted); }
+.empty, .state { background:#fff; border:1px dashed var(--line); border-radius:14px; padding:28px; text-align:center; color:var(--muted); }
+.login { max-width:380px; margin:12vh auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; }
+.login label { display:block; font-size:13px; font-weight:600; color:var(--muted); }
+.login input { width:100%; margin-top:4px; }
+.login .btn { width:100%; margin-top:12px; justify-content:center; }
+.err { color:var(--bad); font-size:14px; min-height:1em; margin:8px 0 0; }
+.setup { background:#fffaf0; border:1px solid #f0d9a8; border-radius:14px; padding:18px; }
+.setup ol { margin:8px 0 0; padding-left:20px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/img/logo.jpg" alt="">
+  <h1>Pedidos da loja</h1>
+  <a class="hbtn" href="/painel-afiliados/" id="lnkAf" hidden>Afiliados</a>
+  <button class="hbtn" id="atualizar" type="button" hidden>Atualizar</button>
+  <button class="hbtn" id="sair" type="button" hidden>Sair</button>
+</header>
+
+<div class="login" id="login">
+  <h2 style="margin-bottom:12px">Entrar</h2>
+  <form id="loginForm">
+    <label for="senha">Senha do painel</label>
+    <input type="password" id="senha" autocomplete="current-password" required>
+    <button class="btn gold" type="submit">Entrar</button>
+    <p class="err" id="loginErr"></p>
+  </form>
+  <p class="hint">É a mesma senha do painel de afiliados.</p>
+</div>
+
+<main id="app" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <div class="filters" id="filtros" role="group" aria-label="Filtrar pedidos"></div>
+    <input id="busca" type="search" placeholder="Buscar nome, pedido, link…" aria-label="Buscar pedidos">
+  </div>
+  <div class="list" id="lista"></div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); };
+  var brl = function (v) { return (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var dataBR = function (iso) { var d = new Date(iso); return d.toLocaleDateString("pt-BR") + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  var CORES = { preto: ["Preto", "#111"], branco: ["Branco", "#f4f4f4"], vinho: ["Vinho", "#7a1e2c"], laranja: ["Laranja", "#f26a1b"] };
+  var METODO = { pix: "Pix", credito: "Cartão de crédito", debito: "Cartão de débito" };
+  var TIPO = { whatsapp: "WhatsApp", instagram: "Instagram", site: "Site" };
+  var STATUS = { aguardando: "Aguardando pagamento", pago: "Pago · a enviar", enviado: "Enviado", cancelado: "Cancelado" };
+  var FILTROS = [["aguardando", "A confirmar"], ["pago", "Para enviar"], ["enviado", "Enviados"], ["cancelado", "Cancelados"], ["todos", "Todos"]];
+
+  var senha = ""; try { senha = sessionStorage.getItem("t3d-admin") || ""; } catch (e) {}
+  var pedidos = [], filtro = "pago", busca = "";
+
+  function api(corpo) {
+    return fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-senha": senha }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; }); });
+  }
+
+  function carregar() {
+    $("lista").innerHTML = '<div class="state">Carregando pedidos…</div>';
+    return api({ acao: "listar" }).then(function (d) {
+      if (d._status === 503) {
+        $("login").outerHTML = '<div class="setup login"><h2>Falta conectar o banco de dados</h2><p>O site ainda não tem onde guardar os pedidos. Na Vercel:</p><ol>' +
+          '<li>Abra o projeto <b>tag3dconnect</b> e a aba <b>Storage</b>.</li><li>Crie um banco <b>Upstash Redis</b> (plano Free) e conecte ao projeto.</li>' +
+          '<li>Em <b>Settings → Environment Variables</b>, crie <b>ADMIN_SENHA</b> com a sua senha.</li><li>Faça um <b>Redeploy</b>.</li></ol></div>';
+        return;
+      }
+      if (d._status === 401) {
+        senha = ""; try { sessionStorage.removeItem("t3d-admin"); } catch (e) {}
+        $("login").hidden = false; $("app").hidden = true; $("sair").hidden = $("atualizar").hidden = $("lnkAf").hidden = true;
+        $("loginErr").textContent = $("senha").value ? "Senha incorreta." : ""; return;
+      }
+      if (d._status !== 200) { $("loginErr").textContent = "Não foi possível carregar os pedidos agora."; $("lista").innerHTML = '<div class="state">Não foi possível carregar os pedidos. Toque em Atualizar.</div>'; return; }
+      try { sessionStorage.setItem("t3d-admin", senha); } catch (e) {}
+      pedidos = d.pedidos || [];
+      $("login").hidden = true; $("app").hidden = false; $("sair").hidden = $("atualizar").hidden = $("lnkAf").hidden = false;
+      render();
+    }).catch(function () { $("loginErr").textContent = "Sem conexão com o servidor."; });
+  }
+
+  $("loginForm").onsubmit = function (e) { e.preventDefault(); senha = $("senha").value; carregar(); };
+  $("sair").onclick = function () { try { sessionStorage.removeItem("t3d-admin"); } catch (e) {} location.reload(); };
+  $("atualizar").onclick = carregar;
+  $("busca").oninput = function () { busca = this.value.trim().toLowerCase(); renderLista(); };
+
+  function render() {
+    var pagos = pedidos.filter(function (p) { return p.status === "pago" || p.status === "enviado"; });
+    var fat = 0, un = 0, cor = { preto: 0, branco: 0, vinho: 0, laranja: 0 };
+    pagos.forEach(function (p) { fat += p.total; un += p.unidades; Object.keys(p.itens || {}).forEach(function (c) { cor[c] = (cor[c] || 0) + p.itens[c]; }); });
+    var conta = function (s) { return pedidos.filter(function (p) { return p.status === s; }).length; };
+    $("kpis").innerHTML =
+      '<div class="kpi alert"><span>Para enviar</span><b>' + conta("pago") + '</b></div>' +
+      '<div class="kpi"><span>Pix a confirmar</span><b>' + pedidos.filter(function (p) { return p.status === "aguardando" && p.metodo === "pix"; }).length + '</b></div>' +
+      '<div class="kpi"><span>Faturado (pagos)</span><b>' + brl(fat) + '</b></div>' +
+      '<div class="kpi"><span>Chaveiros vendidos</span><b>' + un + '</b><div class="cores">' +
+        Object.keys(CORES).map(function (c) { return '<span><i style="background:' + CORES[c][1] + '"></i>' + CORES[c][0] + ' ' + cor[c] + '</span>'; }).join("") + '</div></div>';
+    $("filtros").innerHTML = FILTROS.map(function (f) {
+      var n = f[0] === "todos" ? pedidos.length : conta(f[0]);
+      return '<button class="btn sm ghost" type="button" data-f="' + f[0] + '" aria-pressed="' + (filtro === f[0]) + '">' + f[1] + ' (' + n + ')</button>';
+    }).join("");
+    renderLista();
+  }
+
+  function linkChaveiro(k) {
+    var v = k.valor || "";
+    if (k.tipo === "whatsapp") { var d = v.replace(/\D/g, ""); if (d.length >= 10) return "https://wa.me/" + (d.length <= 11 ? "55" + d : d); }
+    if (k.tipo === "instagram") { var u = v.replace(/^.*instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, ""); if (u) return "https://instagram.com/" + u; }
+    if (k.tipo === "site" && v) return /^https?:\/\//i.test(v) ? v : "https://" + v;
+    return null;
+  }
+  function waCliente(p) {
+    var d = String(p.comprador.tel || "").replace(/\D/g, ""); if (d.length < 10) return null;
+    var nome = (p.comprador.nome || "").split(" ")[0];
+    var msg = "Olá, " + nome + "! Aqui é da Tag 3D.connect, sobre o seu pedido " + p.pedido + ".";
+    if (p.status === "enviado" && p.rastreio) msg += " Seu pedido foi enviado! Código de rastreio: " + p.rastreio;
+    return "https://wa.me/" + (d.length <= 11 ? "55" + d : d) + "?text=" + encodeURIComponent(msg);
+  }
+
+  function renderLista() {
+    var lista = pedidos.filter(function (p) {
+      if (filtro !== "todos" && p.status !== filtro) return false;
+      if (!busca) return true;
+      return JSON.stringify([p.pedido, p.comprador, p.chaveiros, p.afiliado, p.rastreio]).toLowerCase().indexOf(busca) >= 0;
+    });
+    if (!lista.length) {
+      $("lista").innerHTML = '<div class="empty">' + (pedidos.length ? "Nenhum pedido neste filtro." :
+        "Ainda não há pedidos. Cada compra (Pix ou cartão) aparece aqui com o cliente, a forma de pagamento, a cor e o link de cada chaveiro.") + '</div>';
+      return;
+    }
+    $("lista").innerHTML = lista.map(function (p) {
+      var c = p.comprador || {}, wa = waCliente(p);
+      var cores = Object.keys(p.itens || {}).map(function (k) { return '<span><i class="sw" style="background:' + (CORES[k] || ["", "#ccc"])[1] + '"></i>' + p.itens[k] + '× ' + (CORES[k] || [k])[0] + '</span>'; }).join(" &nbsp; ");
+      var chaves = (p.chaveiros || []).map(function (k, i) {
+        var href = linkChaveiro(k);
+        return '<li><span class="sw" style="background:' + (CORES[k.cor] || ["", "#ccc"])[1] + '"></span><b>' + (i + 1) + '. ' + esc((CORES[k.cor] || ["?"])[0]) + '</b>' +
+          '<span>' + esc(TIPO[k.tipo] || k.tipo) + ': ' + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(k.valor) + '</a>' : esc(k.valor)) + '</span></li>';
+      }).join("");
+      var acts = "";
+      if (p.status === "aguardando") acts =
+        '<button class="btn sm gold" data-st="pago" data-p="' + esc(p.pedido) + '">Confirmar pagamento</button>' +
+        '<button class="btn sm ghost" data-st="cancelado" data-p="' + esc(p.pedido) + '">Cancelar</button>' +
+        '<span class="hint">' + (p.metodo === "pix" ? "Confira no app do Inter se o Pix de " + brl(p.total) + " entrou." : "Ainda sem aprovação no Mercado Pago" + (p.mp ? " (" + esc(p.mp) + ")" : "") + ".") + '</span>';
+      else if (p.status === "pago") acts =
+        '<input id="r-' + esc(p.pedido) + '" placeholder="Código de rastreio (opcional)" maxlength="40" aria-label="Código de rastreio">' +
+        '<button class="btn sm" data-st="enviado" data-p="' + esc(p.pedido) + '">Marcar como enviado</button>' +
+        '<button class="btn sm ghost" data-st="aguardando" data-p="' + esc(p.pedido) + '">Voltar para a confirmar</button>';
+      else if (p.status === "enviado") acts =
+        (p.rastreio ? '<span class="hint">Rastreio: <b class="code">' + esc(p.rastreio) + '</b></span>' : '') +
+        '<button class="btn sm ghost" data-st="pago" data-p="' + esc(p.pedido) + '">Desfazer envio</button>';
+      else acts = '<button class="btn sm ghost" data-st="aguardando" data-p="' + esc(p.pedido) + '">Reabrir pedido</button>';
+      if (wa) acts += '<a class="btn sm green" href="' + esc(wa) + '" target="_blank" rel="noopener" style="margin-left:auto">WhatsApp do cliente</a>';
+      return '<article class="order st-' + esc(p.status) + '">' +
+        '<div class="o-head"><h3>' + esc(c.nome || "Sem nome") + '</h3><span class="tag ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span>' +
+          '<span class="tag metodo">' + (METODO[p.metodo] || p.metodo) + '</span>' + (p.auto ? '<span class="meta">atualizado pelo Mercado Pago</span>' : '') +
+          '<span class="total">' + brl(p.total) + '</span></div>' +
+        '<div class="meta">' + dataBR(p.data) + ' · <span class="code">' + esc(p.pedido) + '</span>' + (p.afiliado ? ' · indicação <b>' + esc(p.afiliado) + '</b>' : '') + '</div>' +
+        '<div class="cols"><div><div class="lbl">Entrega</div>' + esc(c.end || "—") + '<br>CEP ' + esc(c.cep || "—") +
+          '<br>WhatsApp: ' + esc(c.tel || "—") + '<br><span class="meta">Frete ' + esc(p.frete && p.frete.nome) + ' ' + brl(p.frete && p.frete.valor) + ' · produtos ' + brl(p.subtotal) + '</span>' +
+          '<div class="lbl" style="margin-top:10px">Cores</div><div class="cores" style="margin:0">' + cores + '</div></div>' +
+          '<div><div class="lbl">Link de cada chaveiro</div><ul class="keys">' + (chaves || '<li>Sem links informados</li>') + '</ul></div></div>' +
+        '<div class="acts">' + acts + '</div></article>';
+    }).join("");
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.f) { filtro = b.dataset.f; render(); return; }
+    if (b.dataset.st) {
+      b.disabled = true;
+      var corpo = { acao: "status", pedido: b.dataset.p, status: b.dataset.st };
+      var r = document.getElementById("r-" + b.dataset.p); if (r && b.dataset.st === "enviado") corpo.rastreio = r.value;
+      api(corpo).then(function (d) {
+        if (d._status !== 200) { b.disabled = false; b.textContent = d.erro || "Não salvou, tente de novo"; return; }
+        pedidos = pedidos.map(function (p) { return p.pedido === d.pedido.pedido ? d.pedido : p; }); render();
+      }).catch(function () { b.disabled = false; b.textContent = "Sem conexão, tente de novo"; });
+    }
+  });
+
+  if (senha) carregar();
+})();
+</script>
+</body>
+</html>

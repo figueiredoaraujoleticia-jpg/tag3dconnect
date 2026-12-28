@@ -670,6 +670,10 @@ footer a { color: var(--gold-2); }
       $("back").onclick = function () { step = 2; render(); };
       if ($("paid")) $("paid").onclick = function () {
         var pedidoPix = "T3D-PIX-" + Date.now();
+        fetch("/api/pedidos", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ acao: "novo-pix", pedido: pedidoPix, itens: cart, comprador: buyer, total: subtotal() + shipValue(),
+            frete: { nome: shipName(), valor: shipValue() }, afiliado: afiliado(),
+            chaveiros: unitList().map(function (u) { return { cor: u.p.id, tipo: links[u.key].tipo, valor: links[u.key].valor }; }) }) }).catch(function () {});
         if (afiliado()) fetch("/api/afiliados", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ acao: "venda-pix", codigo: afiliado(), pedido: pedidoPix, itens: cart, total: subtotal() + shipValue(), comprador: { nome: buyer.nome } }) }).catch(function () {});
         doneInfo = { titulo: "Falta só enviar o comprovante", aviso: "Toque no botão abaixo para mandar o pedido e o comprovante do Pix pelo WhatsApp. Sem isso não conseguimos identificar o seu pagamento.",
