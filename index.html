@@ -526,8 +526,9 @@ footer a { color: var(--gold-2); }
   function save() { try { localStorage.setItem("t3d-cart", JSON.stringify(cart)); } catch (e) {} renderCount(); }
   function units() { return Object.keys(cart).reduce(function (s, k) { return s + cart[k]; }, 0); }
   function subtotal() { return PRODUCTS.reduce(function (s, p) { return s + (cart[p.id] || 0) * p.preco; }, 0); }
-  function shipName() { if (!ship) return ""; var o = ship.opts.find(function (x) { return x.id === shipChoice; }); return o ? o.nome : ""; }
-  function shipValue() { if (!ship) return 0; var o = ship.opts.find(function (x) { return x.id === shipChoice; }); return o ? o.valor : 0; }
+  var RETIRADA = { id: "retirada", nome: "Retirada (combinar pelo WhatsApp)", valor: 0 };
+  function shipName() { if (shipChoice === "retirada") return RETIRADA.nome; if (!ship) return ""; var o = ship.opts.find(function (x) { return x.id === shipChoice; }); return o ? o.nome : ""; }
+  function shipValue() { if (shipChoice === "retirada" || !ship) return 0; var o = ship.opts.find(function (x) { return x.id === shipChoice; }); return o ? o.valor : 0; }
   function renderCount() { $("cartCount").textContent = units(); }
   renderCount();
 
@@ -540,15 +541,17 @@ footer a { color: var(--gold-2); }
 
   function summary(withShip) {
     return '<div class="sum"><div><span>Subtotal (' + units() + ' un.)</span><span>' + brl(subtotal()) + '</span></div>' +
-      (withShip ? '<div><span>Frete ' + shipName() + '</span><span>' + (ship ? brl(shipValue()) : 'informe o CEP') + '</span></div>' : '') +
+      (withShip ? '<div><span>Frete ' + shipName() + '</span><span>' + (shipChoice === "retirada" ? "grátis" : ship ? brl(shipValue()) : 'informe o CEP') + '</span></div>' : '') +
       '<div class="total"><span>Total</span><span>' + brl(subtotal() + (withShip ? shipValue() : 0)) + '</span></div></div>';
   }
 
   function orderText(pagamento) {
     var linhas = ["*Novo pedido Tag 3D.connect*", "Pagamento: " + pagamento, ""];
     unitList().forEach(function (u, n) { var l = links[u.key]; linhas.push("Chaveiro " + (n + 1) + " (" + u.p.id + "): " + LINK[l.tipo].nome + " " + l.valor); });
-    linhas.push("", "Nome: " + buyer.nome, "WhatsApp: " + buyer.tel, "Endereço: " + buyer.end, "CEP: " + buyer.cep,
-      "Frete: " + shipName() + " " + brl(shipValue()), "*Total: " + brl(subtotal() + shipValue()) + "*");
+    linhas.push("", "Nome: " + buyer.nome, "WhatsApp: " + buyer.tel);
+    if (shipChoice === "retirada") linhas.push("Entrega: retirada em Águas Claras (DF), combinar pelo WhatsApp");
+    else linhas.push("Endereço: " + buyer.end, "CEP: " + buyer.cep, "Frete: " + shipName() + " " + brl(shipValue()));
+    linhas.push("*Total: " + brl(subtotal() + shipValue()) + "*");
     if (afiliado()) linhas.push("Indicação: " + afiliado());
     return linhas.join("\n");
   }
@@ -603,7 +606,10 @@ footer a { color: var(--gold-2); }
         '<div class="field"><label for="bBairro">Bairro</label><input id="bBairro" value="' + esc(buyer.bairro || "") + '"></div>' +
         '<div class="row"><div class="field"><label for="bCidade">Cidade</label><input id="bCidade" autocomplete="address-level2" value="' + esc(buyer.cidade || "") + '"></div>' +
         '<div class="field" style="flex:0 1 90px;min-width:80px"><label for="bUf">UF</label><input id="bUf" maxlength="2" autocomplete="address-level1" value="' + esc(buyer.uf || "") + '"></div></div>' +
-        '<div id="shipOut" class="ship-opts"></div><p id="shipErr" class="err"></p>';
+        '<div id="shipOut" class="ship-opts"></div>' +
+        '<div class="ship-opts"><label class="ship-opt"><input type="radio" name="ship" id="shipRet" value="retirada"' + (shipChoice === "retirada" ? " checked" : "") + '><span class="grow"><b>Combinar retirada pelo WhatsApp</b><small>Retire em Águas Claras (DF). Combinamos dia e horário pelo WhatsApp. Não precisa preencher o endereço.</small></span><span class="price">Grátis</span></label></div>' +
+        '<p id="shipErr" class="err"></p>';
+      var shipRadios = function () { body.querySelectorAll('input[name="ship"]').forEach(function (r) { r.onchange = function () { shipChoice = r.value; $("shipErr").textContent = ""; foot.querySelector(".sum").outerHTML = summary(true); }; }); };
       maskCep($("bCep"));
       var drawShip = function () {
         ship = null; $("shipErr").textContent = ""; $("shipOut").innerHTML = '<p class="note">Consultando os Correios…</p>';
@@ -612,12 +618,12 @@ footer a { color: var(--gold-2); }
         calcBtn.disabled = false;
         if (!$("shipOut")) return;
         ship = q;
-        if (ship && !ship.opts.some(function (o) { return o.id === shipChoice; })) shipChoice = "pac";
+        if (ship && shipChoice !== "retirada" && !ship.opts.some(function (o) { return o.id === shipChoice; })) shipChoice = "pac";
         $("shipErr").textContent = ship ? "" : "Digite um CEP com 8 números.";
         $("shipOut").innerHTML = !ship ? "" : ship.opts.map(function (o) {
           return '<label class="ship-opt"><input type="radio" name="ship" value="' + o.id + '"' + (o.id === shipChoice ? " checked" : "") + '><span class="grow"><b>' + o.nome + '</b><small>' + o.prazo + ' dias úteis · saindo de Águas Claras (DF) para ' + ship.uf + '</small></span><span class="price">' + brl(o.valor) + '</span></label>';
         }).join("") + '<p class="note">Prazo contado em dias úteis após a confirmação do pagamento.</p>';
-        $("shipOut").querySelectorAll("input").forEach(function (r) { r.onchange = function () { shipChoice = r.value; foot.querySelector(".sum").outerHTML = summary(true); }; });
+        shipRadios();
         foot.querySelector(".sum").outerHTML = summary(true);
         });
       };
@@ -637,17 +643,19 @@ footer a { color: var(--gold-2); }
       $("bCep").addEventListener("input", buscarCep);
       $("calc").onclick = function () { buscarCep(); drawShip(); };
       foot.innerHTML = summary(true) + '<div class="row"><button class="btn btn-ghost" style="color:var(--navy);border-color:var(--line)" type="button" id="back">Voltar</button><button class="btn btn-gold" style="flex:1" type="button" id="next">Ir para pagamento</button></div>';
+      shipRadios();
       if (buyer.cep) drawShip();
       $("back").onclick = function () { step = 1; render(); };
       $("next").onclick = function () {
         var v = function (id) { return $(id).value.trim(); };
         buyer = { nome: v("bName"), tel: v("bPhone"), cep: $("bCep").value, rua: v("bRua"), numero: v("bNum"), complemento: v("bComp"),
           bairro: v("bBairro"), cidade: v("bCidade"), uf: v("bUf").toUpperCase() };
-        buyer.end = buyer.rua + ", " + (buyer.numero || "s/n") + (buyer.complemento ? " - " + buyer.complemento : "") + " - " + buyer.bairro + ", " + buyer.cidade + "/" + buyer.uf;
-        var falta = [["nome", buyer.nome], ["rua", buyer.rua], ["bairro", buyer.bairro], ["cidade", buyer.cidade], ["UF", buyer.uf.length === 2]]
+        var retirada = shipChoice === "retirada";
+        buyer.end = retirada && !buyer.rua ? "Retirada em Águas Claras (DF)" : buyer.rua + ", " + (buyer.numero || "s/n") + (buyer.complemento ? " - " + buyer.complemento : "") + " - " + buyer.bairro + ", " + buyer.cidade + "/" + buyer.uf;
+        var falta = (retirada ? [["nome", buyer.nome], ["WhatsApp", buyer.tel]] : [["nome", buyer.nome], ["rua", buyer.rua], ["bairro", buyer.bairro], ["cidade", buyer.cidade], ["UF", buyer.uf.length === 2]])
           .filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; });
         if (falta.length) { $("shipErr").textContent = "Preencha: " + falta.join(", ") + "."; return; }
-        if (!ship) { $("shipErr").textContent = "Calcule o frete pelo CEP para continuar."; return; }
+        if (!ship && !retirada) { $("shipErr").textContent = "Calcule o frete pelo CEP para continuar."; return; }
         step = 3; render();
       };
     }

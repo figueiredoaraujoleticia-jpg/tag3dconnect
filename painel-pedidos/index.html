@@ -238,15 +238,16 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
         return '<li><span class="sw" style="background:' + (CORES[k.cor] || ["", "#ccc"])[1] + '"></span><b>' + (i + 1) + '. ' + esc((CORES[k.cor] || ["?"])[0]) + '</b>' +
           '<span>' + esc(TIPO[k.tipo] || k.tipo) + ': ' + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(k.valor) + '</a>' : esc(k.valor)) + '</span></li>';
       }).join("");
-      var acts = "";
+      var acts = "", ret = p.frete && p.frete.id === "retirada";
       if (p.status === "aguardando") acts =
         '<button class="btn sm gold" data-st="pago" data-p="' + esc(p.pedido) + '">Confirmar pagamento</button>' +
         '<button class="btn sm ghost" data-st="cancelado" data-p="' + esc(p.pedido) + '">Cancelar</button>' +
         '<span class="hint">' + (p.metodo === "pix" ? "Confira no app do Inter se o Pix de " + brl(p.total) + " entrou." : "Ainda sem aprovação no Mercado Pago" + (p.mp ? " (" + esc(p.mp) + ")" : "") + ".") + '</span>';
       else if (p.status === "pago") acts =
-        '<input id="r-' + esc(p.pedido) + '" placeholder="Código de rastreio (opcional)" maxlength="40" aria-label="Código de rastreio" value="' + esc(p.rastreio || "") + '">' +
-        '<button class="btn sm gold" data-etq="' + esc(p.pedido) + '">' + (p.etiqueta && p.etiqueta.objetos ? 'Baixar etiqueta' : 'Gerar etiqueta') + '</button>' +
-        '<button class="btn sm" data-st="enviado" data-p="' + esc(p.pedido) + '">Marcar como enviado</button>' +
+        (ret ? '' : '<input id="r-' + esc(p.pedido) + '" placeholder="Código de rastreio (opcional)" maxlength="40" aria-label="Código de rastreio" value="' + esc(p.rastreio || "") + '">') +
+        (ret ? '<span class="hint"><b>Retirada:</b> combine dia e horário com o cliente pelo WhatsApp.</span>' :
+        '<button class="btn sm gold" data-etq="' + esc(p.pedido) + '">' + (p.etiqueta && p.etiqueta.objetos ? 'Baixar etiqueta' : 'Gerar etiqueta') + '</button>') +
+        '<button class="btn sm" data-st="enviado" data-p="' + esc(p.pedido) + '">' + (ret ? 'Marcar como retirado' : 'Marcar como enviado') + '</button>' +
         '<button class="btn sm ghost" data-st="aguardando" data-p="' + esc(p.pedido) + '">Voltar para a confirmar</button>';
       else if (p.status === "enviado") acts =
         (p.rastreio ? '<span class="hint">Rastreio: <b class="code">' + esc(p.rastreio) + '</b></span>' : '') +
@@ -260,7 +261,7 @@ input:focus, .btn:focus-visible { outline:2px solid var(--gold); outline-offset:
           '<span class="tag metodo">' + (METODO[p.metodo] || p.metodo) + '</span>' + (p.auto ? '<span class="meta">atualizado pelo Mercado Pago</span>' : '') +
           '<span class="total">' + brl(p.total) + '</span></div>' +
         '<div class="meta">' + dataBR(p.data) + ' · <span class="code">' + esc(p.pedido) + '</span>' + (p.afiliado ? ' · indicação <b>' + esc(p.afiliado) + '</b>' : '') + '</div>' +
-        '<div class="cols"><div><div class="lbl">Entrega</div>' + enderecoHtml(c) +
+        '<div class="cols"><div><div class="lbl">Entrega</div>' + (ret ? '<b>Retirada em Águas Claras (DF)</b>, combinar pelo WhatsApp' : enderecoHtml(c)) +
           '<br>WhatsApp: ' + esc(c.tel || "—") + '<br><span class="meta">Frete ' + esc(p.frete && p.frete.nome) + ' ' + brl(p.frete && p.frete.valor) + ' · produtos ' + brl(p.subtotal) + '</span>' +
           '<div class="lbl" style="margin-top:10px">Cores</div><div class="cores" style="margin:0">' + cores + '</div></div>' +
           '<div><div class="lbl">Link de cada chaveiro</div><ul class="keys">' + (chaves || '<li>Sem links informados</li>') + '</ul></div></div>' +

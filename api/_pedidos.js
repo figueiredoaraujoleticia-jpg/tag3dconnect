@@ -26,7 +26,7 @@ function montarPedido({ pedido, metodo, mpId, itens, comprador, frete, total, ch
     comprador: { nome: t(c.nome, 80), tel: t(c.tel, 30), end: t(c.end, 200), cep: t(c.cep, 9),
       rua: t(c.rua, 80), numero: t(c.numero, 10), complemento: t(c.complemento, 60), bairro: t(c.bairro, 60), cidade: t(c.cidade, 60), uf: t(c.uf, 2).toUpperCase() },
     itens: it, unidades, subtotal,
-    frete: { id: t(frete && frete.id, 10), nome: t(frete && frete.nome, 30), valor: +valorFrete.toFixed(2) },
+    frete: { id: t(frete && frete.id, 10), nome: t(frete && frete.nome, 40), valor: +valorFrete.toFixed(2) },
     total: Number(total) > 0 ? +Number(total).toFixed(2) : +(subtotal + valorFrete).toFixed(2),
     chaveiros: (Array.isArray(chaveiros) ? chaveiros : []).slice(0, 50).map(function (k) {
       return { cor: CORES.includes(k && k.cor) ? k.cor : "", tipo: TIPOS.includes(k && k.tipo) ? k.tipo : "", valor: t(k && k.valor, 200) };

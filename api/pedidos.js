@@ -136,6 +136,7 @@ module.exports = async (req, res) => {
       const [raw, rawRem] = await db([["HGET", "pd:pedidos", pedido], ["GET", "cfg:remetente"]]);
       if (!raw) return res.status(404).json({ erro: "Pedido não encontrado" });
       const p = JSON.parse(raw);
+      if (p.frete && p.frete.id === "retirada") return res.status(400).json({ erro: "Este pedido é de retirada: não precisa de etiqueta." });
       if (p.status === "cancelado" || p.status === "aguardando") return res.status(400).json({ erro: "Confirme o pagamento antes de gerar a etiqueta." });
       const salvar = function () { return db([["HSET", "pd:pedidos", pedido, JSON.stringify(p)]]); };
       try {

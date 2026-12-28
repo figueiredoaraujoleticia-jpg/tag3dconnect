@@ -20,14 +20,16 @@ module.exports = async (req, res) => {
     .filter(([cor, q]) => CORES[cor] && Number.isInteger(q) && q > 0 && q <= 50)
     .map(([cor, q]) => ({ id: cor, title: "Chaveiro empresarial " + CORES[cor] + " com tag NFC", quantity: q, unit_price: PRECO.toFixed(2) }));
   const unidades = itens.reduce((s, i) => s + i.quantity, 0);
-  const cotacao = itens.length ? await calcularFrete(body.cep, unidades) : null;
-  if (!itens.length || !cotacao) return res.status(400).json({ erro: "Carrinho ou CEP inválido" });
+  const retirada = body.frete === "retirada";
+  const cotacao = itens.length && !retirada ? await calcularFrete(body.cep, unidades) : null;
+  if (!itens.length || (!retirada && !cotacao)) return res.status(400).json({ erro: "Carrinho ou CEP inválido" });
 
-  // Frete recalculado no servidor (Correios, com tabela de reserva se a API falhar).
-  const opcao = cotacao.opts.find(o => o.id === body.frete) || cotacao.opts.find(o => o.id === "pac");
+  // Frete recalculado no servidor (Correios, com tabela de reserva se a API falhar). Retirada combinada pelo WhatsApp não tem frete.
+  const opcao = retirada ? { id: "retirada", nome: "Retirada (combinar pelo WhatsApp)", valor: 0 }
+    : cotacao.opts.find(o => o.id === body.frete) || cotacao.opts.find(o => o.id === "pac");
   const modo = opcao.id;
   const frete = opcao.valor;
-  itens.push({ id: "frete", title: "Frete " + opcao.nome + " (Correios)", quantity: 1, unit_price: frete.toFixed(2) });
+  if (!retirada) itens.push({ id: "frete", title: "Frete " + opcao.nome + " (Correios)", quantity: 1, unit_price: frete.toFixed(2) });
   const total = itens.reduce((s, i) => s + Number(i.unit_price) * i.quantity, 0).toFixed(2);
 
   const site = "https://" + req.headers.host;
